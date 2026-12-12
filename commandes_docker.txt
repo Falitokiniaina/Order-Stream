@@ -1,12 +1,22 @@
+# ── Première installation ──
 git clone https://github.com/Falitokiniaina/Order-Stream
 cd Order-Stream
-# copiez Dockerfile.api, Dockerfile.frontend, nginx.conf, docker-compose.yml, .dockerignore ici
+cp .env.example .env
+nano .env                          # mettre un vrai mot de passe
 
-# 1. Schéma de base
-docker compose run --rm migrate
+docker compose build
+docker compose run --rm migrate    # 1. Schéma de base
+docker compose run --rm seed       # 2. Données de démonstration
+docker compose up -d               # 3. Lancer l'application
 
-# 2. Données de démonstration
-docker compose run --rm seed
+# ── Mise à jour ──
+git pull
+docker compose up -d --build
 
-# 3. Lancer l'application
-docker compose up -d
+# ── Divers ──
+docker compose ps                  # état des services
+docker compose logs -f api         # logs de l'API
+ls /srv/orderstream/backups        # sauvegardes quotidiennes
+
+# ── Restaurer une sauvegarde ──
+gunzip -c /srv/orderstream/backups/db_AAAA-MM-JJ_HHMM.sql.gz | docker compose exec -T db psql -U orderstream orderstream
