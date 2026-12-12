@@ -1,17 +1,19 @@
 services:
 
   # ── PostgreSQL ──────────────────────────────────────────────────────────────
+  # Données stockées dans un dossier du VPS : survivent à "docker compose down -v".
+  # Port accessible uniquement depuis le VPS (DBeaver passe par un tunnel SSH).
   db:
     image: postgres:16-alpine
     restart: unless-stopped
     environment:
       POSTGRES_USER: orderstream
-      POSTGRES_PASSWORD: orderstream_secret
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Créez le fichier .env (voir .env.example)}
       POSTGRES_DB: orderstream
     volumes:
-      - pgdata:/var/lib/postgresql/data
+      - /srv/orderstream/pgdata:/var/lib/postgresql/data
     ports:
-      - "5433:5432"
+      - "127.0.0.1:5433:5432"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U orderstream"]
       interval: 5s
@@ -27,12 +29,10 @@ services:
     environment:
       PORT: "8080"
       NODE_ENV: production
-      DATABASE_URL: postgresql://orderstream:orderstream_secret@db:5432/orderstream
+      DATABASE_URL: postgresql://orderstream:${POSTGRES_PASSWORD}@db:5432/orderstream
     depends_on:
       db:
         condition: service_healthy
-    # ports:
-    #   - "8080:8080"
 
   # ── Frontend (React/Vite → nginx) ───────────────────────────────────────────
   frontend:
@@ -45,13 +45,36 @@ services:
     depends_on:
       - api
 
+  # ── Sauvegarde automatique quotidienne (pg_dump, conservée 14 jours) ────────
+  backup:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      PGHOST: db
+      PGUSER: orderstream
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: orderstream
+    volumes:
+      - /srv/orderstream/backups:/backups
+    depends_on:
+      db:
+        condition: service_healthy
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        while true; do
+          pg_dump | gzip > /backups/db_$$(date +%F_%H%M).sql.gz
+          find /backups -name '*.sql.gz' -mtime +14 -delete
+          sleep 86400
+        done
+
   # ── Migration DB (one-shot) ─────────────────────────────────────────────────
   migrate:
     build:
       context: .
       dockerfile: Dockerfile.migrate
     environment:
-      DATABASE_URL: postgresql://orderstream:orderstream_secret@db:5432/orderstream
+      DATABASE_URL: postgresql://orderstream:${POSTGRES_PASSWORD}@db:5432/orderstream
     depends_on:
       db:
         condition: service_healthy
@@ -63,11 +86,8 @@ services:
       context: .
       dockerfile: Dockerfile.seed
     environment:
-      DATABASE_URL: postgresql://orderstream:orderstream_secret@db:5432/orderstream
+      DATABASE_URL: postgresql://orderstream:${POSTGRES_PASSWORD}@db:5432/orderstream
     depends_on:
       db:
         condition: service_healthy
     restart: "no"
-
-volumes:
-  pgdata:
