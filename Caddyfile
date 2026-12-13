@@ -1,0 +1,3 @@
+quickserve.rabea.fr {
+    reverse_proxy frontend:3000
+}
