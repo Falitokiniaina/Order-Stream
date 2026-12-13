@@ -1,5 +1,20 @@
 services:
 
+  # ── Caddy : HTTPS automatique (Let's Encrypt) + reverse proxy ───────────────
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - /srv/orderstream/caddy/data:/data
+      - /srv/orderstream/caddy/config:/config
+    depends_on:
+      - frontend
+
   # ── PostgreSQL ──────────────────────────────────────────────────────────────
   # Données stockées dans un dossier du VPS : survivent à "docker compose down -v".
   # Port accessible uniquement depuis le VPS (DBeaver passe par un tunnel SSH).
@@ -35,13 +50,12 @@ services:
         condition: service_healthy
 
   # ── Frontend (React/Vite → nginx) ───────────────────────────────────────────
+  # Plus de port public : accessible uniquement via Caddy (HTTPS).
   frontend:
     build:
       context: .
       dockerfile: Dockerfile.frontend
     restart: unless-stopped
-    ports:
-      - "3000:3000"
     depends_on:
       - api
 
