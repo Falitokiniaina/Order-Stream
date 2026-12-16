@@ -21,5 +21,9 @@ export interface Order {
   updated_at: string;
   /** @nullable */
   expiration_reservation?: string | null;
+  /** @nullable */
+  preparateur_id?: number | null;
+  /** @nullable */
+  preparateur_nom?: string | null;
   items?: OrderItem[];
 }

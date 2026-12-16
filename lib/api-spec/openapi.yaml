@@ -19,6 +19,8 @@ tags:
     description: Order management
   - name: settings
     description: Event settings
+  - name: preparateurs
+    description: Preparers of an event (order card assignment)
   - name: dashboard
     description: Dashboard and stats
   - name: device-info
@@ -716,6 +718,113 @@ paths:
               schema:
                 $ref: "#/components/schemas/Settings"
 
+  /events/{eventId}/preparateurs:
+    get:
+      operationId: listPreparateurs
+      tags: [preparateurs]
+      summary: List the preparers of an event
+      parameters:
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Preparers
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Preparateur"
+    post:
+      operationId: createPreparateur
+      tags: [preparateurs]
+      summary: Add a preparer to an event
+      parameters:
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PreparateurInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Preparateur"
+
+  /preparateurs/{id}:
+    patch:
+      operationId: updatePreparateur
+      tags: [preparateurs]
+      summary: Rename a preparer
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PreparateurInput"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Preparateur"
+    delete:
+      operationId: deletePreparateur
+      tags: [preparateurs]
+      summary: Delete a preparer (assigned orders become unassigned)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /orders/{id}/assign-preparateur:
+    post:
+      operationId: assignPreparateur
+      tags: [orders]
+      summary: Assign (or unassign with null) a preparer to an order
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AssignPreparateurInput"
+      responses:
+        "200":
+          description: Updated order
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Order"
+
   /system/settings:
     get:
       operationId: getSystemSettings
@@ -982,6 +1091,10 @@ components:
           type: string
         expiration_reservation:
           type: ["string", "null"]
+        preparateur_id:
+          type: ["integer", "null"]
+        preparateur_nom:
+          type: ["string", "null"]
         items:
           type: array
           items:
@@ -1029,7 +1142,7 @@ components:
 
     Settings:
       type: object
-      required: [id, evenement_id, temps_reservation_minutes, vente_ouverte, allow_reprendre_commande, updated_at]
+      required: [id, evenement_id, temps_reservation_minutes, vente_ouverte, allow_reprendre_commande, attribution_preparateur, updated_at]
       properties:
         id:
           type: integer
@@ -1040,6 +1153,8 @@ components:
         vente_ouverte:
           type: boolean
         allow_reprendre_commande:
+          type: boolean
+        attribution_preparateur:
           type: boolean
         updated_at:
           type: string
@@ -1059,6 +1174,33 @@ components:
           type: boolean
         allow_reprendre_commande:
           type: boolean
+        attribution_preparateur:
+          type: boolean
+
+    Preparateur:
+      type: object
+      required: [id, evenement_id, nom]
+      properties:
+        id:
+          type: integer
+        evenement_id:
+          type: integer
+        nom:
+          type: string
+
+    PreparateurInput:
+      type: object
+      required: [nom]
+      properties:
+        nom:
+          type: string
+
+    AssignPreparateurInput:
+      type: object
+      required: [preparateur_id]
+      properties:
+        preparateur_id:
+          type: ["integer", "null"]
 
     SystemSettings:
       type: object

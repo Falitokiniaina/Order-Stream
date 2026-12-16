@@ -13,4 +13,5 @@ export interface SettingsUpdate {
   mdp_admin_local?: string;
   vente_ouverte?: boolean;
   allow_reprendre_commande?: boolean;
+  attribution_preparateur?: boolean;
 }

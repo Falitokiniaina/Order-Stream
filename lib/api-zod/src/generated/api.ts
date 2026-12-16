@@ -238,6 +238,8 @@ export const ListOrdersResponseItem = zod.object({
   "created_at": zod.string(),
   "updated_at": zod.string(),
   "expiration_reservation": zod.string().nullish(),
+  "preparateur_id": zod.number().nullish(),
+  "preparateur_nom": zod.string().nullish(),
   "items": zod.array(zod.object({
   "id": zod.number(),
   "commande_id": zod.number(),
@@ -286,6 +288,8 @@ export const GetOrderResponse = zod.object({
   "created_at": zod.string(),
   "updated_at": zod.string(),
   "expiration_reservation": zod.string().nullish(),
+  "preparateur_id": zod.number().nullish(),
+  "preparateur_nom": zod.string().nullish(),
   "items": zod.array(zod.object({
   "id": zod.number(),
   "commande_id": zod.number(),
@@ -318,6 +322,8 @@ export const GetOrderByNameResponse = zod.object({
   "created_at": zod.string(),
   "updated_at": zod.string(),
   "expiration_reservation": zod.string().nullish(),
+  "preparateur_id": zod.number().nullish(),
+  "preparateur_nom": zod.string().nullish(),
   "items": zod.array(zod.object({
   "id": zod.number(),
   "commande_id": zod.number(),
@@ -349,6 +355,8 @@ export const ReserveOrderResponse = zod.object({
   "created_at": zod.string(),
   "updated_at": zod.string(),
   "expiration_reservation": zod.string().nullish(),
+  "preparateur_id": zod.number().nullish(),
+  "preparateur_nom": zod.string().nullish(),
   "items": zod.array(zod.object({
   "id": zod.number(),
   "commande_id": zod.number(),
@@ -386,6 +394,8 @@ export const PayOrderResponse = zod.object({
   "created_at": zod.string(),
   "updated_at": zod.string(),
   "expiration_reservation": zod.string().nullish(),
+  "preparateur_id": zod.number().nullish(),
+  "preparateur_nom": zod.string().nullish(),
   "items": zod.array(zod.object({
   "id": zod.number(),
   "commande_id": zod.number(),
@@ -417,6 +427,8 @@ export const DeliverOrderResponse = zod.object({
   "created_at": zod.string(),
   "updated_at": zod.string(),
   "expiration_reservation": zod.string().nullish(),
+  "preparateur_id": zod.number().nullish(),
+  "preparateur_nom": zod.string().nullish(),
   "items": zod.array(zod.object({
   "id": zod.number(),
   "commande_id": zod.number(),
@@ -456,6 +468,8 @@ export const UpdateOrderItemsResponse = zod.object({
   "created_at": zod.string(),
   "updated_at": zod.string(),
   "expiration_reservation": zod.string().nullish(),
+  "preparateur_id": zod.number().nullish(),
+  "preparateur_nom": zod.string().nullish(),
   "items": zod.array(zod.object({
   "id": zod.number(),
   "commande_id": zod.number(),
@@ -487,6 +501,8 @@ export const ReactivateOrderResponse = zod.object({
   "created_at": zod.string(),
   "updated_at": zod.string(),
   "expiration_reservation": zod.string().nullish(),
+  "preparateur_id": zod.number().nullish(),
+  "preparateur_nom": zod.string().nullish(),
   "items": zod.array(zod.object({
   "id": zod.number(),
   "commande_id": zod.number(),
@@ -518,6 +534,8 @@ export const CancelReservationResponse = zod.object({
   "created_at": zod.string(),
   "updated_at": zod.string(),
   "expiration_reservation": zod.string().nullish(),
+  "preparateur_id": zod.number().nullish(),
+  "preparateur_nom": zod.string().nullish(),
   "items": zod.array(zod.object({
   "id": zod.number(),
   "commande_id": zod.number(),
@@ -553,6 +571,8 @@ export const DeliverOrderPartialResponse = zod.object({
   "created_at": zod.string(),
   "updated_at": zod.string(),
   "expiration_reservation": zod.string().nullish(),
+  "preparateur_id": zod.number().nullish(),
+  "preparateur_nom": zod.string().nullish(),
   "items": zod.array(zod.object({
   "id": zod.number(),
   "commande_id": zod.number(),
@@ -709,6 +729,7 @@ export const GetSettingsResponse = zod.object({
   "temps_reservation_minutes": zod.number(),
   "vente_ouverte": zod.boolean(),
   "allow_reprendre_commande": zod.boolean(),
+  "attribution_preparateur": zod.boolean(),
   "updated_at": zod.string()
 })
 
@@ -726,7 +747,8 @@ export const UpdateSettingsBody = zod.object({
   "mdp_preparateur": zod.string().optional(),
   "mdp_admin_local": zod.string().optional(),
   "vente_ouverte": zod.boolean().optional(),
-  "allow_reprendre_commande": zod.boolean().optional()
+  "allow_reprendre_commande": zod.boolean().optional(),
+  "attribution_preparateur": zod.boolean().optional()
 })
 
 export const UpdateSettingsResponse = zod.object({
@@ -735,7 +757,98 @@ export const UpdateSettingsResponse = zod.object({
   "temps_reservation_minutes": zod.number(),
   "vente_ouverte": zod.boolean(),
   "allow_reprendre_commande": zod.boolean(),
+  "attribution_preparateur": zod.boolean(),
   "updated_at": zod.string()
+})
+
+
+/**
+ * @summary List the preparers of an event
+ */
+export const ListPreparateursParams = zod.object({
+  "eventId": zod.coerce.number()
+})
+
+export const ListPreparateursResponseItem = zod.object({
+  "id": zod.number(),
+  "evenement_id": zod.number(),
+  "nom": zod.string()
+})
+export const ListPreparateursResponse = zod.array(ListPreparateursResponseItem)
+
+
+/**
+ * @summary Add a preparer to an event
+ */
+export const CreatePreparateurParams = zod.object({
+  "eventId": zod.coerce.number()
+})
+
+export const CreatePreparateurBody = zod.object({
+  "nom": zod.string()
+})
+
+
+/**
+ * @summary Rename a preparer
+ */
+export const UpdatePreparateurParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const UpdatePreparateurBody = zod.object({
+  "nom": zod.string()
+})
+
+export const UpdatePreparateurResponse = zod.object({
+  "id": zod.number(),
+  "evenement_id": zod.number(),
+  "nom": zod.string()
+})
+
+
+/**
+ * @summary Delete a preparer (assigned orders become unassigned)
+ */
+export const DeletePreparateurParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+
+/**
+ * @summary Assign (or unassign with null) a preparer to an order
+ */
+export const AssignPreparateurParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const AssignPreparateurBody = zod.object({
+  "preparateur_id": zod.number().nullable()
+})
+
+export const AssignPreparateurResponse = zod.object({
+  "id": zod.number(),
+  "evenement_id": zod.number(),
+  "nom_commande": zod.string(),
+  "statut": zod.enum(['en_attente', 'reservee', 'payee', 'livree_partiellement', 'livree', 'expiree']),
+  "montant_total": zod.number(),
+  "paye_cb": zod.number().optional(),
+  "paye_especes": zod.number().optional(),
+  "paye_cheque": zod.number().optional(),
+  "created_at": zod.string(),
+  "updated_at": zod.string(),
+  "expiration_reservation": zod.string().nullish(),
+  "preparateur_id": zod.number().nullish(),
+  "preparateur_nom": zod.string().nullish(),
+  "items": zod.array(zod.object({
+  "id": zod.number(),
+  "commande_id": zod.number(),
+  "article_id": zod.number(),
+  "article_nom": zod.string().nullish(),
+  "quantite": zod.number(),
+  "prix_unitaire": zod.number(),
+  "statut_livraison": zod.enum(['non_livre', 'livre'])
+})).optional()
 })
 
 

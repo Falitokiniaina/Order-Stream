@@ -12,6 +12,7 @@ export const parametrageTable = pgTable("parametrage", {
   mdp_admin_local: text("mdp_admin_local").notNull().default("admin123"),
   vente_ouverte: boolean("vente_ouverte").notNull().default(true),
   allow_reprendre_commande: boolean("allow_reprendre_commande").notNull().default(false),
+  attribution_preparateur: boolean("attribution_preparateur").notNull().default(false),
   updated_at: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
 });
 

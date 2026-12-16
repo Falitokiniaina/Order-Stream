@@ -1,13 +1,17 @@
 import { Router } from "express";
-import { db, pool, commandesTable, commandeItemsTable, reservationsTable, articlesTable, parametrageTable, evenementsTable } from "@workspace/db";
+import { db, pool, commandesTable, commandeItemsTable, reservationsTable, articlesTable, parametrageTable, evenementsTable, preparateursTable } from "@workspace/db";
 import { eq, and, gt, sql, inArray } from "drizzle-orm";
 import { getStockDisponible } from "./articles";
 
 const router = Router();
 
 async function getOrderWithItems(orderId: number) {
-  const [order] = await db.select().from(commandesTable).where(eq(commandesTable.id, orderId)).limit(1);
-  if (!order) return null;
+  const [row] = await db.select({ order: commandesTable, preparateur_nom: preparateursTable.nom })
+    .from(commandesTable)
+    .leftJoin(preparateursTable, eq(commandesTable.preparateur_id, preparateursTable.id))
+    .where(eq(commandesTable.id, orderId)).limit(1);
+  if (!row) return null;
+  const order = row.order;
 
   const items = await db.select({
     id: commandeItemsTable.id,
@@ -28,6 +32,7 @@ async function getOrderWithItems(orderId: number) {
     paye_cb: parseFloat(order.paye_cb),
     paye_especes: parseFloat(order.paye_especes),
     paye_cheque: parseFloat(order.paye_cheque),
+    preparateur_nom: row.preparateur_nom ?? null,
     items: items.map(i => ({ ...i, prix_unitaire: parseFloat(i.prix_unitaire) })),
   };
 }
@@ -556,6 +561,38 @@ router.post("/orders/:id/deliver", async (req, res) => {
     res.json(fullOrder);
   } catch (err) {
     req.log.error({ err }, "Deliver order error");
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+router.post("/orders/:id/assign-preparateur", async (req, res) => {
+  const orderId = parseInt(req.params.id);
+  if (isNaN(orderId)) { res.status(400).json({ error: "Invalid id" }); return; }
+
+  const { preparateur_id } = req.body as { preparateur_id?: number | null };
+  if (preparateur_id !== null && (typeof preparateur_id !== "number" || !Number.isInteger(preparateur_id))) {
+    { res.status(400).json({ error: "preparateur_id must be an integer or null" }); return; }
+  }
+
+  try {
+    const [order] = await db.select().from(commandesTable).where(eq(commandesTable.id, orderId)).limit(1);
+    if (!order) { res.status(404).json({ error: "Order not found" }); return; }
+
+    if (preparateur_id !== null) {
+      const [prep] = await db.select().from(preparateursTable)
+        .where(and(eq(preparateursTable.id, preparateur_id), eq(preparateursTable.evenement_id, order.evenement_id)))
+        .limit(1);
+      if (!prep) { res.status(404).json({ error: "Préparateur introuvable pour cet événement" }); return; }
+    }
+
+    await db.update(commandesTable)
+      .set({ preparateur_id })
+      .where(eq(commandesTable.id, orderId));
+
+    const fullOrder = await getOrderWithItems(orderId);
+    res.json(fullOrder);
+  } catch (err) {
+    req.log.error({ err }, "Assign preparateur error");
     res.status(500).json({ error: "Internal server error" });
   }
 });

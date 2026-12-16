@@ -1,18 +1,23 @@
 import { useRoute } from "wouter";
 import { formatOrderRef, matchesOrderSearch } from "@/lib/utils";
-import { useGetEventBySlug, getGetEventBySlugQueryKey, useListOrders, getListOrdersQueryKey, useDeliverOrderPartial, useGetOrdersSummary, getGetOrdersSummaryQueryKey } from "@workspace/api-client-react";
+import { useGetEventBySlug, getGetEventBySlugQueryKey, useListOrders, getListOrdersQueryKey, useDeliverOrderPartial, useGetOrdersSummary, getGetOrdersSummaryQueryKey, useGetSettings, getGetSettingsQueryKey, useListPreparateurs, getListPreparateursQueryKey, useAssignPreparateur } from "@workspace/api-client-react";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { PasswordGate } from "@/components/password-gate";
 import { LoginInputRole } from "@workspace/api-client-react";
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { ChefHat, Check, Package, Search, ListTodo, ClipboardList } from "lucide-react";
+import { ChefHat, Check, Package, Search, ListTodo, ClipboardList, UserCheck, Filter } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+
+// Valeurs spéciales des selects « préparateur »
+const NON_ATTRIBUE = "none";
+const TOUS = "all";
 
 export default function PreparateurPage() {
   const [, params] = useRoute("/:slug/preparateur");
@@ -34,6 +39,24 @@ function PreparateurContent({ slug }: { slug: string }) {
   const { data: summary } = useGetOrdersSummary(event?.id || 0, {
     query: { enabled: !!event?.id, queryKey: getGetOrdersSummaryQueryKey(event?.id || 0), refetchInterval: 10000 }
   });
+  const { data: settings } = useGetSettings(event?.id || 0, {
+    query: { enabled: !!event?.id, queryKey: getGetSettingsQueryKey(event?.id || 0), refetchInterval: 30000 }
+  });
+  const attributionActive = settings?.attribution_preparateur ?? false;
+  const { data: preparateurs } = useListPreparateurs(event?.id || 0, {
+    query: { enabled: !!event?.id && attributionActive, queryKey: getListPreparateursQueryKey(event?.id || 0), refetchInterval: 30000 }
+  });
+
+  // Filtre par préparateur, mémorisé sur l'appareil pour cet événement
+  const filterStorageKey = `quickserve_prep_filter_${slug}`;
+  const [preparateurFilter, setPreparateurFilter] = useState<string>(() => localStorage.getItem(filterStorageKey) ?? TOUS);
+  useEffect(() => { localStorage.setItem(filterStorageKey, preparateurFilter); }, [filterStorageKey, preparateurFilter]);
+  // Un préparateur supprimé ne doit pas laisser un filtre qui masque tout
+  const effectiveFilter = !attributionActive
+    ? TOUS
+    : preparateurFilter === TOUS || preparateurFilter === NON_ATTRIBUE || preparateurs?.some(p => String(p.id) === preparateurFilter)
+      ? preparateurFilter
+      : TOUS;
 
   const [searchHistory, setSearchHistory] = useState("");
   const [searchToPrepare, setSearchToPrepare] = useState("");
@@ -44,6 +67,7 @@ function PreparateurContent({ slug }: { slug: string }) {
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const deliverPartial = useDeliverOrderPartial();
+  const assignPreparateur = useAssignPreparateur();
 
   const allToPrepare = useMemo(() => {
     if (!orders) return [];
@@ -55,8 +79,13 @@ function PreparateurContent({ slug }: { slug: string }) {
     if (searchToPrepare) {
       list = list.filter(o => matchesOrderSearch(o, searchToPrepare));
     }
+    if (effectiveFilter === NON_ATTRIBUE) {
+      list = list.filter(o => o.preparateur_id == null);
+    } else if (effectiveFilter !== TOUS) {
+      list = list.filter(o => String(o.preparateur_id) === effectiveFilter);
+    }
     return list.sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
-  }, [allToPrepare, searchToPrepare]);
+  }, [allToPrepare, searchToPrepare, effectiveFilter]);
 
   const articlesToPrepare = useMemo(() => {
     const map = new Map<number, { nom: string; quantite: number }>();
@@ -101,6 +130,19 @@ function PreparateurContent({ slug }: { slug: string }) {
       toast({ title: "Livraison partielle validée" });
     } catch (e) {
       toast({ title: "Erreur", variant: "destructive" });
+    }
+  };
+
+  const handleAssign = async (orderId: number, value: string) => {
+    if (!event) return;
+    try {
+      await assignPreparateur.mutateAsync({
+        id: orderId,
+        data: { preparateur_id: value === NON_ATTRIBUE ? null : Number(value) }
+      });
+      queryClient.invalidateQueries({ queryKey: getListOrdersQueryKey(event.id) });
+    } catch (e) {
+      toast({ title: "Erreur lors de l'attribution", variant: "destructive" });
     }
   };
 
@@ -155,14 +197,31 @@ function PreparateurContent({ slug }: { slug: string }) {
           </TabsList>
           
           <TabsContent value="todo">
-            <div className="mb-4 relative max-w-md">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" size={18} />
-              <Input
-                placeholder="Rechercher un nom..."
-                value={searchToPrepare}
-                onChange={(e) => setSearchToPrepare(e.target.value)}
-                className="pl-10"
-              />
+            <div className="mb-4 flex flex-col sm:flex-row gap-3">
+              <div className="relative max-w-md flex-1">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" size={18} />
+                <Input
+                  placeholder="Rechercher un nom..."
+                  value={searchToPrepare}
+                  onChange={(e) => setSearchToPrepare(e.target.value)}
+                  className="pl-10"
+                />
+              </div>
+              {attributionActive && (
+                <Select value={effectiveFilter} onValueChange={setPreparateurFilter}>
+                  <SelectTrigger className="sm:w-64" aria-label="Filtrer par préparateur">
+                    <Filter size={16} className="mr-2 text-muted-foreground shrink-0" />
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={TOUS}>Tous les préparateurs</SelectItem>
+                    <SelectItem value={NON_ATTRIBUE}>Non attribuées</SelectItem>
+                    {preparateurs?.map(p => (
+                      <SelectItem key={p.id} value={String(p.id)}>{p.nom}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
             </div>
             {toPrepare.length === 0 ? (
               <div className="text-center py-20 bg-card border rounded-2xl">
@@ -171,14 +230,36 @@ function PreparateurContent({ slug }: { slug: string }) {
               </div>
             ) : (
               <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {toPrepare.map(order => (
-                  <div key={order.id} className="bg-card border-2 border-secondary/20 rounded-2xl overflow-hidden shadow-sm flex flex-col">
-                    <div className="bg-secondary/10 p-4 border-b border-secondary/20 flex justify-between items-center">
+                {toPrepare.map(order => {
+                  const attribuee = attributionActive && order.preparateur_id != null;
+                  return (
+                  <div key={order.id} className={`border-2 rounded-2xl overflow-hidden shadow-sm flex flex-col transition-colors ${attribuee ? 'bg-green-100 border-green-500 dark:bg-green-950/60' : 'bg-card border-secondary/20'}`}>
+                    <div className={`p-4 border-b flex justify-between items-center ${attribuee ? 'bg-green-200/70 border-green-400 dark:bg-green-900/60' : 'bg-secondary/10 border-secondary/20'}`}>
                       <div className="text-xl font-black text-foreground capitalize">{formatOrderRef(order.nom_commande, order.id)}</div>
                       <div className="text-xs font-bold text-secondary uppercase bg-secondary/20 px-2 py-1 rounded-full">
                         {order.statut === 'livree_partiellement' ? 'Partiel' : 'Nouveau'}
                       </div>
                     </div>
+
+                    {attributionActive && (
+                      <div className={`px-4 pt-4 flex items-center gap-2`}>
+                        <UserCheck size={18} className={attribuee ? 'text-green-700 shrink-0' : 'text-muted-foreground shrink-0'} />
+                        <Select
+                          value={order.preparateur_id != null ? String(order.preparateur_id) : NON_ATTRIBUE}
+                          onValueChange={(v) => handleAssign(order.id, v)}
+                        >
+                          <SelectTrigger className={`h-9 font-semibold ${attribuee ? 'bg-white/70 border-green-500' : 'bg-background'}`} aria-label="Préparateur">
+                            <SelectValue placeholder="Attribuer à…" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value={NON_ATTRIBUE}>Non attribuée</SelectItem>
+                            {preparateurs?.map(p => (
+                              <SelectItem key={p.id} value={String(p.id)}>{p.nom}</SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    )}
                     
                     <div className="p-4 flex-1">
                       <ul className="space-y-3">
@@ -205,7 +286,8 @@ function PreparateurContent({ slug }: { slug: string }) {
                       </Button>
                     </div>
                   </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </TabsContent>
@@ -229,6 +311,11 @@ function PreparateurContent({ slug }: { slug: string }) {
                     <div className="text-sm text-muted-foreground">
                       {order.items?.map(i => `${i.quantite}x ${i.article_nom}`).join(", ")}
                     </div>
+                    {attributionActive && order.preparateur_nom && (
+                      <div className="text-xs text-green-700 font-semibold flex items-center gap-1 mt-0.5">
+                        <UserCheck size={12} /> {order.preparateur_nom}
+                      </div>
+                    )}
                   </div>
                   <div className="text-right">
                     <div className="text-sm font-medium text-green-600 flex items-center justify-end gap-1">

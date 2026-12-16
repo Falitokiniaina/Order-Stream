@@ -192,6 +192,18 @@ Le préparateur voit toutes les **commandes payées** à préparer.
 
 Un onglet *Historique* affiche les commandes déjà livrées pour la session en cours.
 
+### Attribuer une carte de préparation (option)
+
+Fonction à activer dans **Admin de l'événement → Configuration → Attribuer une carte de préparation**. La liste des préparateurs se gère au même endroit (ajouter, renommer, supprimer ; enregistrement immédiat).
+
+Une fois activée, sur la page Préparateur :
+
+- chaque carte de commande affiche un menu déroulant pour choisir le préparateur ;
+- une carte attribuée passe en **fond vert** ; choisir « Non attribuée » la remet à l'état normal ;
+- un filtre à côté de la recherche affiche *Tous les préparateurs*, les commandes *Non attribuées* ou celles d'un préparateur. Le filtre est mémorisé sur l'appareil.
+
+Supprimer un préparateur remet ses commandes en « Non attribuée ».
+
 ---
 
 ## Page Admin Local (par événement)

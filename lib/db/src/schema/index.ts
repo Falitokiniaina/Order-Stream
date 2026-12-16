@@ -1,5 +1,6 @@
 export * from "./evenements";
 export * from "./parametrage";
+export * from "./preparateurs";
 export * from "./articles";
 export * from "./commandes";
 export * from "./sessions";

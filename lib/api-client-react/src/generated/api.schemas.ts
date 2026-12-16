@@ -144,6 +144,10 @@ export interface Order {
   updated_at: string;
   /** @nullable */
   expiration_reservation?: string | null;
+  /** @nullable */
+  preparateur_id?: number | null;
+  /** @nullable */
+  preparateur_nom?: string | null;
   items?: OrderItem[];
 }
 
@@ -173,6 +177,7 @@ export interface Settings {
   temps_reservation_minutes: number;
   vente_ouverte: boolean;
   allow_reprendre_commande: boolean;
+  attribution_preparateur: boolean;
   updated_at: string;
 }
 
@@ -183,6 +188,22 @@ export interface SettingsUpdate {
   mdp_admin_local?: string;
   vente_ouverte?: boolean;
   allow_reprendre_commande?: boolean;
+  attribution_preparateur?: boolean;
+}
+
+export interface Preparateur {
+  id: number;
+  evenement_id: number;
+  nom: string;
+}
+
+export interface PreparateurInput {
+  nom: string;
+}
+
+export interface AssignPreparateurInput {
+  /** @nullable */
+  preparateur_id: number | null;
 }
 
 export interface SystemSettings {
