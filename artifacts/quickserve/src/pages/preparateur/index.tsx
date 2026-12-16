@@ -7,7 +7,7 @@ import { LoginInputRole } from "@workspace/api-client-react";
 import { useState, useMemo, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { ChefHat, Check, Package, Search, ListTodo, ClipboardList, UserCheck, Filter } from "lucide-react";
+import { ChefHat, Check, Package, Search, ListTodo, ClipboardList, UserCheck, Filter, UserX } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
@@ -258,6 +258,19 @@ function PreparateurContent({ slug }: { slug: string }) {
                             ))}
                           </SelectContent>
                         </Select>
+                        {attribuee && (
+                          <Button
+                            variant="outline"
+                            size="icon"
+                            className="h-9 w-9 shrink-0 bg-white/70 border-green-500 text-muted-foreground hover:text-destructive"
+                            title="Désaffecter le préparateur"
+                            aria-label="Désaffecter le préparateur"
+                            onClick={() => handleAssign(order.id, NON_ATTRIBUE)}
+                            disabled={assignPreparateur.isPending}
+                          >
+                            <UserX size={16} />
+                          </Button>
+                        )}
                       </div>
                     )}
                     
