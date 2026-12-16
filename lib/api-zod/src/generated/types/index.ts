@@ -9,6 +9,7 @@
 export * from './article';
 export * from './articleInput';
 export * from './articleUpdate';
+export * from './assignPreparateurInput';
 export * from './createSnapshotInput';
 export * from './dashboardStats';
 export * from './deviceInfo';
@@ -29,6 +30,8 @@ export * from './ordersSummary';
 export * from './orderStatut';
 export * from './partialDeliveryInput';
 export * from './paymentInput';
+export * from './preparateur';
+export * from './preparateurInput';
 export * from './reorderArticlesInput';
 export * from './sessionInfo';
 export * from './settings';

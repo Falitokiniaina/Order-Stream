@@ -23,6 +23,7 @@ import type {
   Article,
   ArticleInput,
   ArticleUpdate,
+  AssignPreparateurInput,
   CreateSnapshotInput,
   DashboardStats,
   DeviceInfo,
@@ -38,6 +39,8 @@ import type {
   OrdersSummary,
   PartialDeliveryInput,
   PaymentInput,
+  Preparateur,
+  PreparateurInput,
   ReorderArticlesInput,
   SessionInfo,
   Settings,
@@ -2554,6 +2557,369 @@ export const useUpdateSettings = <TError = ErrorType<unknown>,
         TContext
       > => {
       return useMutation(getUpdateSettingsMutationOptions(options));
+    }
+
+export const getListPreparateursUrl = (eventId: number,) => {
+
+
+
+
+  return `/api/events/${eventId}/preparateurs`
+}
+
+/**
+ * @summary List the preparers of an event
+ */
+export const listPreparateurs = async (eventId: number, options?: RequestInit): Promise<Preparateur[]> => {
+
+  return customFetch<Preparateur[]>(getListPreparateursUrl(eventId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListPreparateursQueryKey = (eventId: number,) => {
+    return [
+    `/api/events/${eventId}/preparateurs`
+    ] as const;
+    }
+
+
+export const getListPreparateursQueryOptions = <TData = Awaited<ReturnType<typeof listPreparateurs>>, TError = ErrorType<unknown>>(eventId: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listPreparateurs>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListPreparateursQueryKey(eventId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listPreparateurs>>> = ({ signal }) => listPreparateurs(eventId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: !!(eventId), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listPreparateurs>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListPreparateursQueryResult = NonNullable<Awaited<ReturnType<typeof listPreparateurs>>>
+export type ListPreparateursQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary List the preparers of an event
+ */
+
+export function useListPreparateurs<TData = Awaited<ReturnType<typeof listPreparateurs>>, TError = ErrorType<unknown>>(
+ eventId: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listPreparateurs>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListPreparateursQueryOptions(eventId,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getCreatePreparateurUrl = (eventId: number,) => {
+
+
+
+
+  return `/api/events/${eventId}/preparateurs`
+}
+
+/**
+ * @summary Add a preparer to an event
+ */
+export const createPreparateur = async (eventId: number,
+    preparateurInput: PreparateurInput, options?: RequestInit): Promise<Preparateur> => {
+
+  return customFetch<Preparateur>(getCreatePreparateurUrl(eventId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      preparateurInput,)
+  }
+);}
+
+
+
+
+export const getCreatePreparateurMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createPreparateur>>, TError,{eventId: number;data: BodyType<PreparateurInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createPreparateur>>, TError,{eventId: number;data: BodyType<PreparateurInput>}, TContext> => {
+
+const mutationKey = ['createPreparateur'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createPreparateur>>, {eventId: number;data: BodyType<PreparateurInput>}> = (props) => {
+          const {eventId,data} = props ?? {};
+
+          return  createPreparateur(eventId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreatePreparateurMutationResult = NonNullable<Awaited<ReturnType<typeof createPreparateur>>>
+    export type CreatePreparateurMutationBody = BodyType<PreparateurInput>
+    export type CreatePreparateurMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Add a preparer to an event
+ */
+export const useCreatePreparateur = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createPreparateur>>, TError,{eventId: number;data: BodyType<PreparateurInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createPreparateur>>,
+        TError,
+        {eventId: number;data: BodyType<PreparateurInput>},
+        TContext
+      > => {
+      return useMutation(getCreatePreparateurMutationOptions(options));
+    }
+
+export const getUpdatePreparateurUrl = (id: number,) => {
+
+
+
+
+  return `/api/preparateurs/${id}`
+}
+
+/**
+ * @summary Rename a preparer
+ */
+export const updatePreparateur = async (id: number,
+    preparateurInput: PreparateurInput, options?: RequestInit): Promise<Preparateur> => {
+
+  return customFetch<Preparateur>(getUpdatePreparateurUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      preparateurInput,)
+  }
+);}
+
+
+
+
+export const getUpdatePreparateurMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updatePreparateur>>, TError,{id: number;data: BodyType<PreparateurInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updatePreparateur>>, TError,{id: number;data: BodyType<PreparateurInput>}, TContext> => {
+
+const mutationKey = ['updatePreparateur'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updatePreparateur>>, {id: number;data: BodyType<PreparateurInput>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updatePreparateur(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdatePreparateurMutationResult = NonNullable<Awaited<ReturnType<typeof updatePreparateur>>>
+    export type UpdatePreparateurMutationBody = BodyType<PreparateurInput>
+    export type UpdatePreparateurMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Rename a preparer
+ */
+export const useUpdatePreparateur = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updatePreparateur>>, TError,{id: number;data: BodyType<PreparateurInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updatePreparateur>>,
+        TError,
+        {id: number;data: BodyType<PreparateurInput>},
+        TContext
+      > => {
+      return useMutation(getUpdatePreparateurMutationOptions(options));
+    }
+
+export const getDeletePreparateurUrl = (id: number,) => {
+
+
+
+
+  return `/api/preparateurs/${id}`
+}
+
+/**
+ * @summary Delete a preparer (assigned orders become unassigned)
+ */
+export const deletePreparateur = async (id: number, options?: RequestInit): Promise<void> => {
+
+  return customFetch<void>(getDeletePreparateurUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+export const getDeletePreparateurMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deletePreparateur>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deletePreparateur>>, TError,{id: number}, TContext> => {
+
+const mutationKey = ['deletePreparateur'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deletePreparateur>>, {id: number}> = (props) => {
+          const {id} = props ?? {};
+
+          return  deletePreparateur(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeletePreparateurMutationResult = NonNullable<Awaited<ReturnType<typeof deletePreparateur>>>
+
+    export type DeletePreparateurMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Delete a preparer (assigned orders become unassigned)
+ */
+export const useDeletePreparateur = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deletePreparateur>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof deletePreparateur>>,
+        TError,
+        {id: number},
+        TContext
+      > => {
+      return useMutation(getDeletePreparateurMutationOptions(options));
+    }
+
+export const getAssignPreparateurUrl = (id: number,) => {
+
+
+
+
+  return `/api/orders/${id}/assign-preparateur`
+}
+
+/**
+ * @summary Assign (or unassign with null) a preparer to an order
+ */
+export const assignPreparateur = async (id: number,
+    assignPreparateurInput: AssignPreparateurInput, options?: RequestInit): Promise<Order> => {
+
+  return customFetch<Order>(getAssignPreparateurUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      assignPreparateurInput,)
+  }
+);}
+
+
+
+
+export const getAssignPreparateurMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof assignPreparateur>>, TError,{id: number;data: BodyType<AssignPreparateurInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof assignPreparateur>>, TError,{id: number;data: BodyType<AssignPreparateurInput>}, TContext> => {
+
+const mutationKey = ['assignPreparateur'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof assignPreparateur>>, {id: number;data: BodyType<AssignPreparateurInput>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  assignPreparateur(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AssignPreparateurMutationResult = NonNullable<Awaited<ReturnType<typeof assignPreparateur>>>
+    export type AssignPreparateurMutationBody = BodyType<AssignPreparateurInput>
+    export type AssignPreparateurMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Assign (or unassign with null) a preparer to an order
+ */
+export const useAssignPreparateur = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof assignPreparateur>>, TError,{id: number;data: BodyType<AssignPreparateurInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof assignPreparateur>>,
+        TError,
+        {id: number;data: BodyType<AssignPreparateurInput>},
+        TContext
+      > => {
+      return useMutation(getAssignPreparateurMutationOptions(options));
     }
 
 export const getGetSystemSettingsUrl = () => {

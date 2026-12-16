@@ -2,6 +2,7 @@ import { pgTable, serial, integer, text, boolean, timestamp, numeric } from "dri
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 import { evenementsTable } from "./evenements";
+import { preparateursTable } from "./preparateurs";
 
 export const commandesTable = pgTable("commandes", {
   id: serial("id").primaryKey(),
@@ -17,6 +18,7 @@ export const commandesTable = pgTable("commandes", {
   created_at: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updated_at: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
   expiration_reservation: timestamp("expiration_reservation", { withTimezone: true }),
+  preparateur_id: integer("preparateur_id").references(() => preparateursTable.id, { onDelete: "set null" }),
 });
 
 export const commandeItemsTable = pgTable("commande_items", {

@@ -14,6 +14,8 @@ import {
   useGetDeviceInfo, getGetDeviceInfoQueryKey,
   useListSnapshots, getListSnapshotsQueryKey,
   useCreateSnapshot, useDeleteSnapshot, useRestoreSnapshot,
+  useListPreparateurs, getListPreparateursQueryKey,
+  useCreatePreparateur, useUpdatePreparateur, useDeletePreparateur,
   type Order, type DeviceInfo, type Snapshot
 } from "@workspace/api-client-react";
 import { useState, useMemo } from "react";
@@ -28,7 +30,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer, PieChart, Pie, Cell, LabelList } from "recharts";
-import { Settings, BarChart3, Package as PackageIcon, Plus, Save, Trash2, LogOut, CalendarPlus, List, Search, Camera, Info, RefreshCw, Monitor, Smartphone, Tablet, X, Archive, RotateCcw, AlertTriangle, ChevronUp, ChevronDown } from "lucide-react";
+import { Settings, BarChart3, Package as PackageIcon, Plus, Save, Trash2, LogOut, CalendarPlus, List, Search, Camera, Info, RefreshCw, Monitor, Smartphone, Tablet, X, Archive, RotateCcw, AlertTriangle, ChevronUp, ChevronDown, Pencil, Check, Users } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 
 export default function AdminPage() {
@@ -747,6 +749,7 @@ export function ConfigTab({ eventId, hideGlobalAdminPassword }: { eventId: numbe
     temps_reservation_minutes: settings?.temps_reservation_minutes || 15,
     vente_ouverte: settings?.vente_ouverte ?? true,
     allow_reprendre_commande: settings?.allow_reprendre_commande ?? false,
+    attribution_preparateur: settings?.attribution_preparateur ?? false,
     mdp_caisse: "",
     mdp_preparateur: "",
     mdp_admin_local: "",
@@ -755,7 +758,7 @@ export function ConfigTab({ eventId, hideGlobalAdminPassword }: { eventId: numbe
 
   useMemo(() => {
     if (settings) {
-      setForm(f => ({ ...f, temps_reservation_minutes: settings.temps_reservation_minutes, vente_ouverte: settings.vente_ouverte, allow_reprendre_commande: settings.allow_reprendre_commande }));
+      setForm(f => ({ ...f, temps_reservation_minutes: settings.temps_reservation_minutes, vente_ouverte: settings.vente_ouverte, allow_reprendre_commande: settings.allow_reprendre_commande, attribution_preparateur: settings.attribution_preparateur }));
     }
   }, [settings]);
 
@@ -764,7 +767,8 @@ export function ConfigTab({ eventId, hideGlobalAdminPassword }: { eventId: numbe
       const dataToUpdate: any = {
         temps_reservation_minutes: parseInt(form.temps_reservation_minutes.toString(), 10),
         vente_ouverte: form.vente_ouverte,
-        allow_reprendre_commande: form.allow_reprendre_commande
+        allow_reprendre_commande: form.allow_reprendre_commande,
+        attribution_preparateur: form.attribution_preparateur
       };
       if (form.mdp_caisse) dataToUpdate.mdp_caisse = form.mdp_caisse;
       if (form.mdp_preparateur) dataToUpdate.mdp_preparateur = form.mdp_preparateur;
@@ -808,6 +812,17 @@ export function ConfigTab({ eventId, hideGlobalAdminPassword }: { eventId: numbe
           <Switch checked={form.allow_reprendre_commande} onCheckedChange={(c) => setForm({ ...form, allow_reprendre_commande: c })} />
         </div>
 
+        <div className="p-4 bg-muted/50 rounded-xl border space-y-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <Label className="text-base font-bold">Attribuer une carte de préparation</Label>
+              <p className="text-sm text-muted-foreground">Sur la page <code className="text-xs bg-muted px-1 rounded">/preparateur</code>, permet d'attribuer chaque commande à un préparateur (la carte passe en vert) et de filtrer par préparateur.</p>
+            </div>
+            <Switch checked={form.attribution_preparateur} onCheckedChange={(c) => setForm({ ...form, attribution_preparateur: c })} />
+          </div>
+          {form.attribution_preparateur && <PreparateursManager eventId={eventId} />}
+        </div>
+
         <div className="grid gap-2">
           <Label>Temps de réservation avant expiration (minutes)</Label>
           <Input type="number" value={form.temps_reservation_minutes} onChange={e => setForm({ ...form, temps_reservation_minutes: Number(e.target.value) })} />
@@ -844,6 +859,121 @@ export function ConfigTab({ eventId, hideGlobalAdminPassword }: { eventId: numbe
           Enregistrer la configuration
         </Button>
       </div>
+    </div>
+  );
+}
+
+// ── PreparateursManager ──────────────────────────────────────────────────────
+// Liste des préparateurs proposés dans le select de la page /preparateur.
+// Les modifications sont enregistrées immédiatement (indépendamment du bouton « Enregistrer »).
+function PreparateursManager({ eventId }: { eventId: number }) {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+  const { data: preparateurs } = useListPreparateurs(eventId, {
+    query: { enabled: !!eventId, queryKey: getListPreparateursQueryKey(eventId) }
+  });
+  const createPreparateur = useCreatePreparateur();
+  const updatePreparateur = useUpdatePreparateur();
+  const deletePreparateur = useDeletePreparateur();
+
+  const [newNom, setNewNom] = useState("");
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [editNom, setEditNom] = useState("");
+
+  const invalidate = () => {
+    queryClient.invalidateQueries({ queryKey: getListPreparateursQueryKey(eventId) });
+    queryClient.invalidateQueries({ queryKey: getListOrdersQueryKey(eventId) });
+  };
+
+  const handleAdd = async () => {
+    const nom = newNom.trim();
+    if (!nom) return;
+    if (preparateurs?.some(p => p.nom.toLowerCase() === nom.toLowerCase())) {
+      toast({ title: "Ce préparateur existe déjà", variant: "destructive" });
+      return;
+    }
+    try {
+      await createPreparateur.mutateAsync({ eventId, data: { nom } });
+      setNewNom("");
+      invalidate();
+    } catch {
+      toast({ title: "Erreur lors de l'ajout", variant: "destructive" });
+    }
+  };
+
+  const handleRename = async (id: number) => {
+    const nom = editNom.trim();
+    if (!nom) return;
+    try {
+      await updatePreparateur.mutateAsync({ id, data: { nom } });
+      setEditingId(null);
+      invalidate();
+    } catch {
+      toast({ title: "Erreur lors du renommage", variant: "destructive" });
+    }
+  };
+
+  const handleDelete = async (id: number, nom: string) => {
+    if (!window.confirm(`Supprimer le préparateur « ${nom} » ? Les commandes qui lui sont attribuées redeviendront non attribuées.`)) return;
+    try {
+      await deletePreparateur.mutateAsync({ id });
+      invalidate();
+    } catch {
+      toast({ title: "Erreur lors de la suppression", variant: "destructive" });
+    }
+  };
+
+  return (
+    <div className="border-t pt-4 space-y-3">
+      <h5 className="font-semibold flex items-center gap-2"><Users size={16} /> Préparateurs</h5>
+      <div className="space-y-2">
+        {preparateurs?.length === 0 && (
+          <p className="text-sm text-muted-foreground">Aucun préparateur. Ajoutez-en ci-dessous.</p>
+        )}
+        {preparateurs?.map(p => (
+          <div key={p.id} className="flex items-center gap-2 bg-card border rounded-lg px-3 py-2">
+            {editingId === p.id ? (
+              <>
+                <Input
+                  autoFocus
+                  value={editNom}
+                  onChange={e => setEditNom(e.target.value)}
+                  onKeyDown={e => { if (e.key === "Enter") handleRename(p.id); if (e.key === "Escape") setEditingId(null); }}
+                  className="h-8"
+                />
+                <Button size="icon" variant="ghost" className="h-8 w-8" title="Valider" onClick={() => handleRename(p.id)} disabled={!editNom.trim() || updatePreparateur.isPending}>
+                  <Check size={16} />
+                </Button>
+                <Button size="icon" variant="ghost" className="h-8 w-8" title="Annuler" onClick={() => setEditingId(null)}>
+                  <X size={16} />
+                </Button>
+              </>
+            ) : (
+              <>
+                <span className="flex-1 font-medium">{p.nom}</span>
+                <Button size="icon" variant="ghost" className="h-8 w-8" title="Renommer" onClick={() => { setEditingId(p.id); setEditNom(p.nom); }}>
+                  <Pencil size={15} />
+                </Button>
+                <Button size="icon" variant="ghost" className="h-8 w-8 text-destructive hover:text-destructive" title="Supprimer" onClick={() => handleDelete(p.id, p.nom)}>
+                  <Trash2 size={15} />
+                </Button>
+              </>
+            )}
+          </div>
+        ))}
+      </div>
+      <div className="flex gap-2">
+        <Input
+          placeholder="Nom du préparateur…"
+          value={newNom}
+          onChange={e => setNewNom(e.target.value)}
+          onKeyDown={e => { if (e.key === "Enter") handleAdd(); }}
+        />
+        <Button onClick={handleAdd} disabled={!newNom.trim() || createPreparateur.isPending}>
+          <Plus size={16} className="mr-1" /> Ajouter
+        </Button>
+      </div>
+      <p className="text-xs text-muted-foreground">La liste est enregistrée immédiatement. Pensez à enregistrer la configuration pour activer ou désactiver la fonction.</p>
     </div>
   );
 }

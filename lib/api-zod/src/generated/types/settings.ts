@@ -12,5 +12,6 @@ export interface Settings {
   temps_reservation_minutes: number;
   vente_ouverte: boolean;
   allow_reprendre_commande: boolean;
+  attribution_preparateur: boolean;
   updated_at: string;
 }

@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { db, pool, eventSnapshotsTable, articlesTable, parametrageTable, commandesTable, commandeItemsTable, reservationsTable, deviceInfoTable } from "@workspace/db";
+import { db, pool, eventSnapshotsTable, articlesTable, parametrageTable, commandesTable, commandeItemsTable, reservationsTable, deviceInfoTable, preparateursTable } from "@workspace/db";
 import { eq, inArray } from "drizzle-orm";
 
 const router = Router();
@@ -45,10 +45,11 @@ router.post("/events/:eventId/snapshots", async (req, res) => {
 
   try {
     // Read all event data
-    const [articles, [parametrage], commandes] = await Promise.all([
+    const [articles, [parametrage], commandes, preparateurs] = await Promise.all([
       db.select().from(articlesTable).where(eq(articlesTable.evenement_id, eventId)),
       db.select().from(parametrageTable).where(eq(parametrageTable.evenement_id, eventId)).limit(1),
       db.select().from(commandesTable).where(eq(commandesTable.evenement_id, eventId)),
+      db.select().from(preparateursTable).where(eq(preparateursTable.evenement_id, eventId)),
     ]);
 
     const commandeIds = commandes.map(c => c.id);
@@ -61,7 +62,7 @@ router.post("/events/:eventId/snapshots", async (req, res) => {
         ])
       : [[], [], []];
 
-    const snapshot = { articles, parametrage: parametrage ?? null, commandes, commande_items, reservations, device_info };
+    const snapshot = { articles, parametrage: parametrage ?? null, commandes, commande_items, reservations, device_info, preparateurs };
 
     const [created] = await db.insert(eventSnapshotsTable).values({
       event_id: eventId,
@@ -117,6 +118,8 @@ router.post("/events/:eventId/snapshots/:snapId/restore", async (req, res) => {
       commande_items: typeof commandeItemsTable.$inferSelect[];
       reservations: typeof reservationsTable.$inferSelect[];
       device_info: typeof deviceInfoTable.$inferSelect[];
+      // Absent des sauvegardes antérieures à la fonction « Attribuer une carte de préparation »
+      preparateurs?: typeof preparateursTable.$inferSelect[];
     };
 
     const client = await pool.connect();
@@ -149,26 +152,40 @@ router.post("/events/:eventId/snapshots/:snapId/restore", async (req, res) => {
         );
       }
 
+      // 2b. Restore preparateurs (old snapshots without this key keep the current list)
+      if (data.preparateurs) {
+        await client.query("DELETE FROM preparateurs WHERE evenement_id = $1", [eventId]);
+        for (const p of data.preparateurs) {
+          await client.query(
+            `INSERT INTO preparateurs (id, evenement_id, nom, created_at) VALUES ($1,$2,$3,$4)`,
+            [p.id, p.evenement_id, p.nom, p.created_at]
+          );
+        }
+      }
+
       // 3. Restore parametrage (mdp_admin is now global in system_settings, not per-event)
       if (data.parametrage) {
         const p = data.parametrage as Record<string, unknown>;
         await client.query(
           `UPDATE parametrage SET
              temps_reservation_minutes=$1, mdp_caisse=$2, mdp_preparateur=$3,
-             mdp_admin_local=$4, vente_ouverte=$5, allow_reprendre_commande=$6
+             mdp_admin_local=$4, vente_ouverte=$5, allow_reprendre_commande=$6,
+             attribution_preparateur=COALESCE($8, attribution_preparateur)
            WHERE evenement_id=$7`,
           [p["temps_reservation_minutes"], p["mdp_caisse"], p["mdp_preparateur"],
            p["mdp_admin_local"] ?? p["mdp_admin"] ?? "admin123",
-           p["vente_ouverte"], p["allow_reprendre_commande"], eventId]
+           p["vente_ouverte"], p["allow_reprendre_commande"], eventId,
+           p["attribution_preparateur"] ?? null]
         );
       }
 
       // 4. Restore commandes
       for (const c of data.commandes) {
         await client.query(
-          `INSERT INTO commandes (id, evenement_id, nom_commande, statut, montant_total, paye_cb, paye_especes, paye_cheque, created_at, updated_at, expiration_reservation)
-           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`,
-          [c.id, c.evenement_id, c.nom_commande, c.statut, c.montant_total, c.paye_cb, c.paye_especes, c.paye_cheque, c.created_at, c.updated_at, c.expiration_reservation ?? null]
+          `INSERT INTO commandes (id, evenement_id, nom_commande, statut, montant_total, paye_cb, paye_especes, paye_cheque, created_at, updated_at, expiration_reservation, preparateur_id)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`,
+          [c.id, c.evenement_id, c.nom_commande, c.statut, c.montant_total, c.paye_cb, c.paye_especes, c.paye_cheque, c.created_at, c.updated_at, c.expiration_reservation ?? null,
+           data.preparateurs ? (c.preparateur_id ?? null) : null]
         );
       }
 
@@ -227,6 +244,7 @@ router.post("/events/:eventId/snapshots/:snapId/restore", async (req, res) => {
         SELECT setval(pg_get_serial_sequence('commande_items', 'id'), COALESCE((SELECT MAX(id) FROM commande_items), 1));
         SELECT setval(pg_get_serial_sequence('reservations', 'id'),   COALESCE((SELECT MAX(id) FROM reservations), 1));
         SELECT setval(pg_get_serial_sequence('device_info', 'id'),    COALESCE((SELECT MAX(id) FROM device_info), 1));
+        SELECT setval(pg_get_serial_sequence('preparateurs', 'id'),   COALESCE((SELECT MAX(id) FROM preparateurs), 1));
       `);
 
       await client.query("COMMIT");
