@@ -324,9 +324,9 @@ function PreparateurContent({ slug }: { slug: string }) {
                     <div className="text-sm text-muted-foreground">
                       {order.items?.map(i => `${i.quantite}x ${i.article_nom}`).join(", ")}
                     </div>
-                    {attributionActive && order.preparateur_nom && (
-                      <div className="text-xs text-green-700 font-semibold flex items-center gap-1 mt-0.5">
-                        <UserCheck size={12} /> {order.preparateur_nom}
+                    {order.preparateur_nom && (
+                      <div className="text-sm text-green-700 font-semibold flex items-center gap-1 mt-0.5">
+                        <UserCheck size={14} /> Préparée par {order.preparateur_nom}
                       </div>
                     )}
                   </div>

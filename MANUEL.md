@@ -202,6 +202,8 @@ Une fois activée, sur la page Préparateur :
 - une carte attribuée passe en **fond vert** ; le bouton « Désaffecter » (icône à droite du menu) ou le choix « Non attribuée » retire le préparateur et rend à la carte sa couleur d'origine ;
 - un filtre à côté de la recherche affiche *Tous les préparateurs*, les commandes *Non attribuées* ou celles d'un préparateur. Le filtre est mémorisé sur l'appareil.
 
+Dans l'onglet *Historique*, chaque commande livrée affiche « Préparée par … » quand un préparateur lui était attribué.
+
 Supprimer un préparateur remet ses commandes en « Non attribuée ».
 
 ---
