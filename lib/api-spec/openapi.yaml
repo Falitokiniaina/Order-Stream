@@ -825,6 +825,83 @@ paths:
               schema:
                 $ref: "#/components/schemas/Order"
 
+  /orders/{id}/admin-update:
+    patch:
+      operationId: adminUpdateOrder
+      tags: [orders]
+      summary: "Admin : modifier une commande (nom, lignes, répartition du paiement)"
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminOrderUpdate"
+      responses:
+        "200":
+          description: Updated order
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Order"
+        "400":
+          description: Invalid input
+        "409":
+          description: Name already used or stock conflict
+
+  /orders/{id}/delete:
+    post:
+      operationId: adminDeleteOrder
+      tags: [orders]
+      summary: "Admin : supprimer une commande en gardant une trace (observation obligatoire)"
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DeleteOrderInput"
+      responses:
+        "200":
+          description: Trace de la commande supprimée
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeletedOrder"
+        "400":
+          description: Observation manquante
+
+  /events/{eventId}/deleted-orders:
+    get:
+      operationId: listDeletedOrders
+      tags: [orders]
+      summary: "Journal des commandes supprimées d'un événement"
+      parameters:
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Deleted orders, most recent first
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/DeletedOrder"
+
   /system/settings:
     get:
       operationId: getSystemSettings
@@ -1139,6 +1216,79 @@ components:
           type: array
           items:
             type: integer
+
+    AdminOrderUpdate:
+      type: object
+      properties:
+        nom_commande:
+          type: string
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/OrderItemInput"
+        paye_cb:
+          type: number
+        paye_especes:
+          type: number
+        paye_cheque:
+          type: number
+
+    DeleteOrderInput:
+      type: object
+      required: [observation]
+      properties:
+        observation:
+          type: string
+
+    DeletedOrderItem:
+      type: object
+      required: [article_id, quantite, prix_unitaire, statut_livraison]
+      properties:
+        article_id:
+          type: integer
+        article_nom:
+          type: ["string", "null"]
+        quantite:
+          type: integer
+        prix_unitaire:
+          type: number
+        statut_livraison:
+          type: string
+
+    DeletedOrder:
+      type: object
+      required: [id, evenement_id, commande_id, nom_commande, statut, montant_total, paye_cb, paye_especes, paye_cheque, items, observation, supprimee_at]
+      properties:
+        id:
+          type: integer
+        evenement_id:
+          type: integer
+        commande_id:
+          type: integer
+        nom_commande:
+          type: string
+        statut:
+          type: string
+        montant_total:
+          type: number
+        paye_cb:
+          type: number
+        paye_especes:
+          type: number
+        paye_cheque:
+          type: number
+        preparateur_nom:
+          type: ["string", "null"]
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/DeletedOrderItem"
+        commande_created_at:
+          type: ["string", "null"]
+        observation:
+          type: string
+        supprimee_at:
+          type: string
 
     Settings:
       type: object

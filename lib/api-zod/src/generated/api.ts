@@ -853,6 +853,117 @@ export const AssignPreparateurResponse = zod.object({
 
 
 /**
+ * @summary Admin : modifier une commande (nom, lignes, répartition du paiement)
+ */
+export const AdminUpdateOrderParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const AdminUpdateOrderBody = zod.object({
+  "nom_commande": zod.string().optional(),
+  "items": zod.array(zod.object({
+  "article_id": zod.number(),
+  "quantite": zod.number()
+})).optional(),
+  "paye_cb": zod.number().optional(),
+  "paye_especes": zod.number().optional(),
+  "paye_cheque": zod.number().optional()
+})
+
+export const AdminUpdateOrderResponse = zod.object({
+  "id": zod.number(),
+  "evenement_id": zod.number(),
+  "nom_commande": zod.string(),
+  "statut": zod.enum(['en_attente', 'reservee', 'payee', 'livree_partiellement', 'livree', 'expiree']),
+  "montant_total": zod.number(),
+  "paye_cb": zod.number().optional(),
+  "paye_especes": zod.number().optional(),
+  "paye_cheque": zod.number().optional(),
+  "created_at": zod.string(),
+  "updated_at": zod.string(),
+  "expiration_reservation": zod.string().nullish(),
+  "preparateur_id": zod.number().nullish(),
+  "preparateur_nom": zod.string().nullish(),
+  "items": zod.array(zod.object({
+  "id": zod.number(),
+  "commande_id": zod.number(),
+  "article_id": zod.number(),
+  "article_nom": zod.string().nullish(),
+  "quantite": zod.number(),
+  "prix_unitaire": zod.number(),
+  "statut_livraison": zod.enum(['non_livre', 'livre'])
+})).optional()
+})
+
+
+/**
+ * @summary Admin : supprimer une commande en gardant une trace (observation obligatoire)
+ */
+export const AdminDeleteOrderParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const AdminDeleteOrderBody = zod.object({
+  "observation": zod.string()
+})
+
+export const AdminDeleteOrderResponse = zod.object({
+  "id": zod.number(),
+  "evenement_id": zod.number(),
+  "commande_id": zod.number(),
+  "nom_commande": zod.string(),
+  "statut": zod.string(),
+  "montant_total": zod.number(),
+  "paye_cb": zod.number(),
+  "paye_especes": zod.number(),
+  "paye_cheque": zod.number(),
+  "preparateur_nom": zod.string().nullish(),
+  "items": zod.array(zod.object({
+  "article_id": zod.number(),
+  "article_nom": zod.string().nullish(),
+  "quantite": zod.number(),
+  "prix_unitaire": zod.number(),
+  "statut_livraison": zod.string()
+})),
+  "commande_created_at": zod.string().nullish(),
+  "observation": zod.string(),
+  "supprimee_at": zod.string()
+})
+
+
+/**
+ * @summary Journal des commandes supprimées d'un événement
+ */
+export const ListDeletedOrdersParams = zod.object({
+  "eventId": zod.coerce.number()
+})
+
+export const ListDeletedOrdersResponseItem = zod.object({
+  "id": zod.number(),
+  "evenement_id": zod.number(),
+  "commande_id": zod.number(),
+  "nom_commande": zod.string(),
+  "statut": zod.string(),
+  "montant_total": zod.number(),
+  "paye_cb": zod.number(),
+  "paye_especes": zod.number(),
+  "paye_cheque": zod.number(),
+  "preparateur_nom": zod.string().nullish(),
+  "items": zod.array(zod.object({
+  "article_id": zod.number(),
+  "article_nom": zod.string().nullish(),
+  "quantite": zod.number(),
+  "prix_unitaire": zod.number(),
+  "statut_livraison": zod.string()
+})),
+  "commande_created_at": zod.string().nullish(),
+  "observation": zod.string(),
+  "supprimee_at": zod.string()
+})
+export const ListDeletedOrdersResponse = zod.array(ListDeletedOrdersResponseItem)
+
+
+/**
  * @summary Get global system settings
  */
 export const GetSystemSettingsResponse = zod.object({

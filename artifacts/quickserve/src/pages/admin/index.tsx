@@ -11,12 +11,14 @@ import {
   useListArticles, getListArticlesQueryKey,
   useCreateArticle, useUpdateArticle, useDeleteArticle, useReorderArticles,
   useListOrders, getListOrdersQueryKey,
+  useAdminUpdateOrder, useAdminDeleteOrder,
+  useListDeletedOrders, getListDeletedOrdersQueryKey,
   useGetDeviceInfo, getGetDeviceInfoQueryKey,
   useListSnapshots, getListSnapshotsQueryKey,
   useCreateSnapshot, useDeleteSnapshot, useRestoreSnapshot,
   useListPreparateurs, getListPreparateursQueryKey,
   useCreatePreparateur, useUpdatePreparateur, useDeletePreparateur,
-  type Order, type DeviceInfo, type Snapshot
+  type Order, type DeviceInfo, type Snapshot, type DeletedOrder
 } from "@workspace/api-client-react";
 import { useState, useMemo } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -25,12 +27,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer, PieChart, Pie, Cell, LabelList } from "recharts";
-import { Settings, BarChart3, Package as PackageIcon, Plus, Save, Trash2, LogOut, CalendarPlus, List, Search, Camera, Info, RefreshCw, Monitor, Smartphone, Tablet, X, Archive, RotateCcw, AlertTriangle, ChevronUp, ChevronDown, Pencil, Check, Users } from "lucide-react";
+import { Settings, BarChart3, Package as PackageIcon, Plus, Save, Trash2, LogOut, CalendarPlus, List, Search, Camera, Info, RefreshCw, Monitor, Smartphone, Tablet, X, Archive, RotateCcw, AlertTriangle, ChevronUp, ChevronDown, Pencil, Check, Users, History, Minus } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 
 export default function AdminPage() {
@@ -615,6 +618,12 @@ export function CommandesTab({ eventId }: { eventId: number }) {
   const [search, setSearch] = useState("");
   const [filterStatut, setFilterStatut] = useState<string>("tous");
   const [deviceModalOrder, setDeviceModalOrder] = useState<Order | null>(null);
+  const [editOrder, setEditOrder] = useState<Order | null>(null);
+  const [deleteOrder, setDeleteOrder] = useState<Order | null>(null);
+  const [showDeleted, setShowDeleted] = useState(false);
+  const { data: deletedOrders } = useListDeletedOrders(eventId, {
+    query: { enabled: !!eventId, queryKey: getListDeletedOrdersQueryKey(eventId), refetchInterval: 30000 }
+  });
 
   const filtered = useMemo(() => {
     if (!orders) return [];
@@ -666,6 +675,9 @@ export function CommandesTab({ eventId }: { eventId: number }) {
           <span className="font-semibold text-foreground">{filtered.length}</span> commande{filtered.length !== 1 ? "s" : ""}
           {totalCA > 0 && <span className="ml-2 text-primary font-bold">· {totalCA.toFixed(2)} € encaissés</span>}
         </div>
+        <Button variant="outline" size="sm" onClick={() => setShowDeleted(true)}>
+          <History size={14} className="mr-1.5" /> Commandes supprimées ({deletedOrders?.length ?? 0})
+        </Button>
       </div>
 
       {filtered.length === 0 ? (
@@ -685,6 +697,7 @@ export function CommandesTab({ eventId }: { eventId: number }) {
                 <th className="px-4 py-3 text-right font-semibold">Paiement</th>
                 <th className="px-4 py-3 text-center font-semibold">Statut</th>
                 <th className="px-4 py-3 text-center font-semibold">Appareil</th>
+                <th className="px-4 py-3 text-center font-semibold">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y">
@@ -723,6 +736,22 @@ export function CommandesTab({ eventId }: { eventId: number }) {
                       </Tooltip>
                     </TooltipProvider>
                   </td>
+                  <td className="px-4 py-3 text-center whitespace-nowrap">
+                    <button
+                      onClick={() => setEditOrder(order)}
+                      title="Modifier la commande"
+                      className="p-1.5 rounded-lg hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"
+                    >
+                      <Pencil size={16} />
+                    </button>
+                    <button
+                      onClick={() => setDeleteOrder(order)}
+                      title="Supprimer la commande"
+                      className="p-1.5 rounded-lg hover:bg-destructive/10 transition-colors text-muted-foreground hover:text-destructive"
+                    >
+                      <Trash2 size={16} />
+                    </button>
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -733,7 +762,285 @@ export function CommandesTab({ eventId }: { eventId: number }) {
       {deviceModalOrder && (
         <DeviceInfoModal order={deviceModalOrder} onClose={() => setDeviceModalOrder(null)} />
       )}
+      {editOrder && (
+        <EditOrderDialog eventId={eventId} order={editOrder} onClose={() => setEditOrder(null)} />
+      )}
+      {deleteOrder && (
+        <DeleteOrderDialog eventId={eventId} order={deleteOrder} onClose={() => setDeleteOrder(null)} />
+      )}
+      {showDeleted && (
+        <DeletedOrdersDialog orders={deletedOrders ?? []} onClose={() => setShowDeleted(false)} />
+      )}
     </div>
+  );
+}
+
+const STATUTS_PAYES = ["payee", "livree_partiellement", "livree"];
+function apiErrorMessage(e: unknown, fallback: string) {
+  return (e as { data?: { error?: string } })?.data?.error || fallback;
+}
+
+function EditOrderDialog({ eventId, order, onClose }: { eventId: number; order: Order; onClose: () => void }) {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+  const updateOrder = useAdminUpdateOrder();
+  const { data: articles } = useListArticles(eventId, { query: { enabled: !!eventId, queryKey: getListArticlesQueryKey(eventId) } });
+  const estPayee = STATUTS_PAYES.includes(order.statut);
+
+  const [nom, setNom] = useState(order.nom_commande);
+  const [quantites, setQuantites] = useState<Record<number, number>>(() => {
+    const q: Record<number, number> = {};
+    for (const i of order.items ?? []) q[i.article_id] = (q[i.article_id] ?? 0) + i.quantite;
+    return q;
+  });
+  const [paiement, setPaiement] = useState({
+    cb: String(order.paye_cb ?? 0),
+    especes: String(order.paye_especes ?? 0),
+    cheque: String(order.paye_cheque ?? 0),
+  });
+
+  // Prix figé des lignes existantes, sinon prix actuel de l'article
+  const prixFige = useMemo(() => {
+    const m: Record<number, number> = {};
+    for (const i of order.items ?? []) if (m[i.article_id] === undefined) m[i.article_id] = i.prix_unitaire;
+    return m;
+  }, [order]);
+  const livres = useMemo(() => {
+    const m: Record<number, number> = {};
+    for (const i of order.items ?? []) if (i.statut_livraison === "livre") m[i.article_id] = (m[i.article_id] ?? 0) + i.quantite;
+    return m;
+  }, [order]);
+
+  const lignes = useMemo(() => {
+    const ids = new Set<number>([...(articles ?? []).map(a => a.id), ...(order.items ?? []).map(i => i.article_id)]);
+    return [...ids].map(id => {
+      const art = articles?.find(a => a.id === id);
+      const item = order.items?.find(i => i.article_id === id);
+      return {
+        id,
+        nom: art?.nom ?? item?.article_nom ?? `Article ${id}`,
+        prix: prixFige[id] ?? art?.prix ?? 0,
+        disponible: art?.disponible ?? false,
+        stock: art?.stock_disponible,
+        dansCommande: !!item,
+      };
+    }).filter(l => l.dansCommande || l.disponible)
+      .sort((a, b) => Number(b.dansCommande) - Number(a.dansCommande));
+  }, [articles, order, prixFige]);
+
+  const total = lignes.reduce((s, l) => s + (quantites[l.id] ?? 0) * l.prix, 0);
+  const sommePaiement = (parseFloat(paiement.cb) || 0) + (parseFloat(paiement.especes) || 0) + (parseFloat(paiement.cheque) || 0);
+  const paiementOk = !estPayee || Math.abs(sommePaiement - total) <= 0.01;
+  const nbArticles = Object.values(quantites).reduce((s, q) => s + q, 0);
+
+  const setQte = (id: number, q: number) => setQuantites(prev => ({ ...prev, [id]: Math.max(0, q) }));
+
+  const handleSave = async () => {
+    try {
+      await updateOrder.mutateAsync({
+        id: order.id,
+        data: {
+          nom_commande: nom,
+          items: Object.entries(quantites).filter(([, q]) => q > 0).map(([id, q]) => ({ article_id: Number(id), quantite: q })),
+          ...(estPayee ? {
+            paye_cb: parseFloat(paiement.cb) || 0,
+            paye_especes: parseFloat(paiement.especes) || 0,
+            paye_cheque: parseFloat(paiement.cheque) || 0,
+          } : {}),
+        },
+      });
+      queryClient.invalidateQueries({ queryKey: getListOrdersQueryKey(eventId) });
+      queryClient.invalidateQueries({ queryKey: getListArticlesQueryKey(eventId) });
+      queryClient.invalidateQueries({ queryKey: getGetDashboardQueryKey(eventId) });
+      toast({ title: "Commande modifiée" });
+      onClose();
+    } catch (e) {
+      toast({ title: "Modification impossible", description: apiErrorMessage(e, "Erreur inconnue"), variant: "destructive" });
+    }
+  };
+
+  return (
+    <Dialog open onOpenChange={v => !v && onClose()}>
+      <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <Pencil size={18} /> Modifier la commande <span className="capitalize">{formatOrderRef(order.nom_commande, order.id)}</span>
+          </DialogTitle>
+        </DialogHeader>
+        <div className="space-y-4">
+          <div className="text-xs text-muted-foreground">
+            Statut : <span className="font-semibold text-foreground">{STATUT_LABELS[order.statut] ?? order.statut}</span>
+          </div>
+          <div>
+            <Label>Nom de la commande</Label>
+            <Input value={nom} onChange={e => setNom(e.target.value)} />
+          </div>
+          <div>
+            <Label>Articles</Label>
+            <div className="mt-1 border rounded-xl divide-y">
+              {lignes.map(l => (
+                <div key={l.id} className="flex items-center gap-3 px-3 py-2">
+                  <div className="flex-1 min-w-0">
+                    <div className="font-medium truncate">{l.nom}</div>
+                    <div className="text-xs text-muted-foreground">
+                      {l.prix.toFixed(2)} €
+                      {l.stock !== undefined && <> · stock dispo {l.stock}</>}
+                      {livres[l.id] ? <> · {livres[l.id]} déjà livré{livres[l.id] > 1 ? "s" : ""}</> : null}
+                    </div>
+                  </div>
+                  <Button type="button" variant="outline" size="icon" className="h-8 w-8" onClick={() => setQte(l.id, (quantites[l.id] ?? 0) - 1)}>
+                    <Minus size={14} />
+                  </Button>
+                  <span className="w-6 text-center font-bold">{quantites[l.id] ?? 0}</span>
+                  <Button type="button" variant="outline" size="icon" className="h-8 w-8" onClick={() => setQte(l.id, (quantites[l.id] ?? 0) + 1)}>
+                    <Plus size={14} />
+                  </Button>
+                </div>
+              ))}
+            </div>
+            <div className="text-right mt-2 font-bold text-primary">Total : {total.toFixed(2)} €</div>
+          </div>
+          {estPayee && (
+            <div>
+              <Label>Répartition du paiement</Label>
+              <div className="grid grid-cols-3 gap-2 mt-1">
+                {([["cb", "CB"], ["especes", "Espèces"], ["cheque", "Chèque"]] as const).map(([k, label]) => (
+                  <div key={k}>
+                    <div className="text-xs text-muted-foreground mb-1">{label}</div>
+                    <Input type="number" step="0.01" min="0" value={paiement[k]}
+                      onChange={e => setPaiement(p => ({ ...p, [k]: e.target.value }))} />
+                  </div>
+                ))}
+              </div>
+              {!paiementOk && (
+                <p className="text-xs text-destructive mt-1">
+                  Le paiement ({sommePaiement.toFixed(2)} €) doit égaler le nouveau total ({total.toFixed(2)} €).
+                </p>
+              )}
+            </div>
+          )}
+        </div>
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose}>Annuler</Button>
+          <Button onClick={handleSave} disabled={updateOrder.isPending || !nom.trim() || nbArticles === 0 || !paiementOk}>
+            <Save size={14} className="mr-1.5" /> {updateOrder.isPending ? "Enregistrement…" : "Enregistrer"}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function DeleteOrderDialog({ eventId, order, onClose }: { eventId: number; order: Order; onClose: () => void }) {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+  const deleteOrder = useAdminDeleteOrder();
+  const [observation, setObservation] = useState("");
+  const valide = observation.trim().length >= 3;
+
+  const handleDelete = async () => {
+    try {
+      await deleteOrder.mutateAsync({ id: order.id, data: { observation: observation.trim() } });
+      queryClient.invalidateQueries({ queryKey: getListOrdersQueryKey(eventId) });
+      queryClient.invalidateQueries({ queryKey: getListDeletedOrdersQueryKey(eventId) });
+      queryClient.invalidateQueries({ queryKey: getListArticlesQueryKey(eventId) });
+      queryClient.invalidateQueries({ queryKey: getGetDashboardQueryKey(eventId) });
+      toast({ title: "Commande supprimée", description: "Elle reste consultable dans « Commandes supprimées »." });
+      onClose();
+    } catch (e) {
+      toast({ title: "Suppression impossible", description: apiErrorMessage(e, "Erreur inconnue"), variant: "destructive" });
+    }
+  };
+
+  return (
+    <Dialog open onOpenChange={v => !v && onClose()}>
+      <DialogContent className="max-w-md">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2 text-destructive">
+            <AlertTriangle size={18} /> Supprimer la commande <span className="capitalize">{formatOrderRef(order.nom_commande, order.id)}</span>
+          </DialogTitle>
+        </DialogHeader>
+        <div className="space-y-3 text-sm">
+          <div className="bg-muted/40 rounded-xl p-3">
+            <div>{order.items?.map(i => `${i.quantite}× ${i.article_nom}`).join(", ")}</div>
+            <div className="mt-1 font-bold">
+              {order.montant_total.toFixed(2)} € · {STATUT_LABELS[order.statut] ?? order.statut}
+            </div>
+          </div>
+          {STATUTS_PAYES.includes(order.statut) && (
+            <p className="text-amber-700 text-xs">
+              Cette commande est encaissée : son montant sortira du chiffre d'affaires de l'événement.
+            </p>
+          )}
+          <p className="text-muted-foreground text-xs">
+            La commande sera retirée des listes et son stock libéré. Une trace est conservée avec votre observation.
+          </p>
+          <div>
+            <Label>Observation (obligatoire)</Label>
+            <Textarea
+              value={observation}
+              onChange={e => setObservation(e.target.value)}
+              placeholder="Ex. : doublon, client remboursé, erreur de saisie…"
+              rows={3}
+              autoFocus
+            />
+          </div>
+        </div>
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose}>Annuler</Button>
+          <Button variant="destructive" onClick={handleDelete} disabled={!valide || deleteOrder.isPending}>
+            <Trash2 size={14} className="mr-1.5" /> {deleteOrder.isPending ? "Suppression…" : "Supprimer"}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function DeletedOrdersDialog({ orders, onClose }: { orders: DeletedOrder[]; onClose: () => void }) {
+  return (
+    <Dialog open onOpenChange={v => !v && onClose()}>
+      <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <History size={18} /> Commandes supprimées
+          </DialogTitle>
+        </DialogHeader>
+        {orders.length === 0 ? (
+          <p className="text-sm text-muted-foreground py-6 text-center">Aucune commande supprimée.</p>
+        ) : (
+          <div className="space-y-3">
+            {orders.map(o => (
+              <div key={o.id} className="border rounded-xl p-3 text-sm">
+                <div className="flex justify-between gap-3">
+                  <span className="font-bold capitalize">{formatOrderRef(o.nom_commande, o.commande_id)}</span>
+                  <span className="text-xs text-muted-foreground whitespace-nowrap">
+                    Supprimée le {new Date(o.supprimee_at).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}
+                  </span>
+                </div>
+                <div className="text-xs text-muted-foreground mt-1">
+                  {o.items.map(i => `${i.quantite}× ${i.article_nom ?? "?"}`).join(", ")}
+                </div>
+                <div className="text-xs mt-1">
+                  <span className="font-semibold">{o.montant_total.toFixed(2)} €</span>
+                  {" · "}{STATUT_LABELS[o.statut] ?? o.statut}
+                  {o.paye_cb > 0 && <> · CB {o.paye_cb.toFixed(2)}€</>}
+                  {o.paye_especes > 0 && <> · Esp {o.paye_especes.toFixed(2)}€</>}
+                  {o.paye_cheque > 0 && <> · Chq {o.paye_cheque.toFixed(2)}€</>}
+                  {o.preparateur_nom && <> · préparée par {o.preparateur_nom}</>}
+                </div>
+                <div className="mt-2 bg-amber-50 text-amber-900 rounded-lg px-2 py-1.5 text-xs">
+                  <span className="font-semibold">Observation :</span> {o.observation}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose}>Fermer</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
 
