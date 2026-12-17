@@ -218,12 +218,28 @@ L'admin local gère **un seul événement**. Il dispose des onglets :
 | Onglet | Fonctionnalités |
 |---|---|
 | **Tableau de bord** | CA total, CA par mode de paiement, top articles, graphiques |
-| **Commandes** | Liste complète des commandes, filtres par statut, recherche par nom |
+| **Commandes** | Liste complète des commandes, filtres par statut, recherche par nom, modification et suppression d'une commande |
 | **Stock** | Ajouter/modifier/supprimer des articles, ajuster les stocks |
 | **Configuration** | Mots de passe (caisse, préparateur, admin local), délai de réservation, ouverture des ventes |
 | **Sauvegardes** | Créer, restaurer et supprimer des snapshots |
 
 > Le champ *Mot de passe Admin Global* (`/admin`) n'est **pas accessible** depuis cette page — il ne peut être modifié que depuis `/admin`.
+
+### Modifier une commande
+
+Dans l'onglet **Commandes**, le crayon de la colonne *Actions* ouvre la fiche de la commande :
+
+- **Nom** : modifiable s'il n'est pas déjà utilisé dans l'événement.
+- **Articles** : ajouter, retirer ou changer les quantités. Une ligne existante garde son prix d'origine ; un nouvel article prend le prix actuel. Une commande doit garder au moins un article (sinon, la supprimer).
+- **Stock** : pour une commande réservée ou encaissée, une quantité ajoutée n'est acceptée que si le stock le permet. Les réservations sont recalées sur les nouvelles quantités, avec la même échéance.
+- **Paiement** : pour une commande encaissée, la répartition CB / espèces / chèque doit égaler le nouveau total avant d'enregistrer.
+- **Statut** : il n'est pas saisi, il est recalculé (par exemple, retirer le dernier article non livré passe la commande en *Livrée* ; ajouter un article à une commande livrée la passe en *Partiellement livrée*).
+
+### Supprimer une commande
+
+La corbeille de la colonne *Actions* supprime la commande. **Une observation est obligatoire** (ex. : doublon, client remboursé). La commande quitte les listes, son stock et son nom sont libérés, et son montant sort du chiffre d'affaires si elle était encaissée.
+
+Une trace complète (nom, articles, montant, paiement, statut, préparateur, observation, date) est conservée : bouton **Commandes supprimées** au-dessus de la liste. Ce journal n'est pas effacé par la restauration d'une sauvegarde.
 
 ---
 

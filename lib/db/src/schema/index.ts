@@ -7,3 +7,4 @@ export * from "./sessions";
 export * from "./device_info";
 export * from "./event_snapshots";
 export * from "./system_settings";
+export * from "./commandes_supprimees";

@@ -20,12 +20,15 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  AdminOrderUpdate,
   Article,
   ArticleInput,
   ArticleUpdate,
   AssignPreparateurInput,
   CreateSnapshotInput,
   DashboardStats,
+  DeleteOrderInput,
+  DeletedOrder,
   DeviceInfo,
   DeviceInfoInput,
   Event,
@@ -2921,6 +2924,227 @@ export const useAssignPreparateur = <TError = ErrorType<unknown>,
       > => {
       return useMutation(getAssignPreparateurMutationOptions(options));
     }
+
+export const getAdminUpdateOrderUrl = (id: number,) => {
+
+
+
+
+  return `/api/orders/${id}/admin-update`
+}
+
+/**
+ * @summary Admin : modifier une commande (nom, lignes, répartition du paiement)
+ */
+export const adminUpdateOrder = async (id: number,
+    adminOrderUpdate: AdminOrderUpdate, options?: RequestInit): Promise<Order> => {
+
+  return customFetch<Order>(getAdminUpdateOrderUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      adminOrderUpdate,)
+  }
+);}
+
+
+
+
+export const getAdminUpdateOrderMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminUpdateOrder>>, TError,{id: number;data: BodyType<AdminOrderUpdate>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof adminUpdateOrder>>, TError,{id: number;data: BodyType<AdminOrderUpdate>}, TContext> => {
+
+const mutationKey = ['adminUpdateOrder'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof adminUpdateOrder>>, {id: number;data: BodyType<AdminOrderUpdate>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  adminUpdateOrder(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AdminUpdateOrderMutationResult = NonNullable<Awaited<ReturnType<typeof adminUpdateOrder>>>
+    export type AdminUpdateOrderMutationBody = BodyType<AdminOrderUpdate>
+    export type AdminUpdateOrderMutationError = ErrorType<void>
+
+    /**
+ * @summary Admin : modifier une commande (nom, lignes, répartition du paiement)
+ */
+export const useAdminUpdateOrder = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminUpdateOrder>>, TError,{id: number;data: BodyType<AdminOrderUpdate>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof adminUpdateOrder>>,
+        TError,
+        {id: number;data: BodyType<AdminOrderUpdate>},
+        TContext
+      > => {
+      return useMutation(getAdminUpdateOrderMutationOptions(options));
+    }
+
+export const getAdminDeleteOrderUrl = (id: number,) => {
+
+
+
+
+  return `/api/orders/${id}/delete`
+}
+
+/**
+ * @summary Admin : supprimer une commande en gardant une trace (observation obligatoire)
+ */
+export const adminDeleteOrder = async (id: number,
+    deleteOrderInput: DeleteOrderInput, options?: RequestInit): Promise<DeletedOrder> => {
+
+  return customFetch<DeletedOrder>(getAdminDeleteOrderUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      deleteOrderInput,)
+  }
+);}
+
+
+
+
+export const getAdminDeleteOrderMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminDeleteOrder>>, TError,{id: number;data: BodyType<DeleteOrderInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof adminDeleteOrder>>, TError,{id: number;data: BodyType<DeleteOrderInput>}, TContext> => {
+
+const mutationKey = ['adminDeleteOrder'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof adminDeleteOrder>>, {id: number;data: BodyType<DeleteOrderInput>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  adminDeleteOrder(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AdminDeleteOrderMutationResult = NonNullable<Awaited<ReturnType<typeof adminDeleteOrder>>>
+    export type AdminDeleteOrderMutationBody = BodyType<DeleteOrderInput>
+    export type AdminDeleteOrderMutationError = ErrorType<void>
+
+    /**
+ * @summary Admin : supprimer une commande en gardant une trace (observation obligatoire)
+ */
+export const useAdminDeleteOrder = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminDeleteOrder>>, TError,{id: number;data: BodyType<DeleteOrderInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof adminDeleteOrder>>,
+        TError,
+        {id: number;data: BodyType<DeleteOrderInput>},
+        TContext
+      > => {
+      return useMutation(getAdminDeleteOrderMutationOptions(options));
+    }
+
+export const getListDeletedOrdersUrl = (eventId: number,) => {
+
+
+
+
+  return `/api/events/${eventId}/deleted-orders`
+}
+
+/**
+ * @summary Journal des commandes supprimées d'un événement
+ */
+export const listDeletedOrders = async (eventId: number, options?: RequestInit): Promise<DeletedOrder[]> => {
+
+  return customFetch<DeletedOrder[]>(getListDeletedOrdersUrl(eventId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListDeletedOrdersQueryKey = (eventId: number,) => {
+    return [
+    `/api/events/${eventId}/deleted-orders`
+    ] as const;
+    }
+
+
+export const getListDeletedOrdersQueryOptions = <TData = Awaited<ReturnType<typeof listDeletedOrders>>, TError = ErrorType<unknown>>(eventId: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listDeletedOrders>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListDeletedOrdersQueryKey(eventId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listDeletedOrders>>> = ({ signal }) => listDeletedOrders(eventId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: !!(eventId), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listDeletedOrders>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListDeletedOrdersQueryResult = NonNullable<Awaited<ReturnType<typeof listDeletedOrders>>>
+export type ListDeletedOrdersQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Journal des commandes supprimées d'un événement
+ */
+
+export function useListDeletedOrders<TData = Awaited<ReturnType<typeof listDeletedOrders>>, TError = ErrorType<unknown>>(
+ eventId: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listDeletedOrders>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListDeletedOrdersQueryOptions(eventId,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
 
 export const getGetSystemSettingsUrl = () => {
 
