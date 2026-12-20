@@ -32,6 +32,7 @@ import type {
   DeviceInfo,
   DeviceInfoInput,
   Event,
+  EventBilan,
   EventInput,
   EventUpdate,
   HealthStatus,
@@ -3359,6 +3360,83 @@ export function useGetDashboard<TData = Awaited<ReturnType<typeof getDashboard>>
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
   const queryOptions = getGetDashboardQueryOptions(eventId,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getGetEventBilanUrl = (eventId: number,) => {
+
+
+
+
+  return `/api/events/${eventId}/bilan`
+}
+
+/**
+ * @summary Bilan complet d'un événement (export PDF de fin d'événement)
+ */
+export const getEventBilan = async (eventId: number, options?: RequestInit): Promise<EventBilan> => {
+
+  return customFetch<EventBilan>(getGetEventBilanUrl(eventId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetEventBilanQueryKey = (eventId: number,) => {
+    return [
+    `/api/events/${eventId}/bilan`
+    ] as const;
+    }
+
+
+export const getGetEventBilanQueryOptions = <TData = Awaited<ReturnType<typeof getEventBilan>>, TError = ErrorType<unknown>>(eventId: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getEventBilan>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetEventBilanQueryKey(eventId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getEventBilan>>> = ({ signal }) => getEventBilan(eventId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: !!(eventId), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getEventBilan>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetEventBilanQueryResult = NonNullable<Awaited<ReturnType<typeof getEventBilan>>>
+export type GetEventBilanQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Bilan complet d'un événement (export PDF de fin d'événement)
+ */
+
+export function useGetEventBilan<TData = Awaited<ReturnType<typeof getEventBilan>>, TError = ErrorType<unknown>>(
+ eventId: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getEventBilan>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetEventBilanQueryOptions(eventId,options)
 
   const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 

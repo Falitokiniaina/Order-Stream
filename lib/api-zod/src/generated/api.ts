@@ -1016,6 +1016,60 @@ export const GetDashboardResponse = zod.object({
 
 
 /**
+ * @summary Bilan complet d'un événement (export PDF de fin d'événement)
+ */
+export const GetEventBilanParams = zod.object({
+  "eventId": zod.coerce.number()
+})
+
+export const GetEventBilanResponse = zod.object({
+  "evenement": zod.object({
+  "id": zod.number(),
+  "nom": zod.string(),
+  "slug_url": zod.string()
+}),
+  "genere_le": zod.coerce.date(),
+  "premiere_commande": zod.coerce.date().nullable(),
+  "derniere_commande": zod.coerce.date().nullable(),
+  "ca_total": zod.number(),
+  "ca_cb": zod.number(),
+  "ca_especes": zod.number(),
+  "ca_cheque": zod.number(),
+  "nb_commandes_payees": zod.number().describe('Commandes encaissées (payée, livrée partiellement ou livrée)'),
+  "nb_commandes_livrees": zod.number(),
+  "nb_commandes_livrees_partiellement": zod.number(),
+  "nb_commandes_non_livrees": zod.number().describe('Commandes payées mais pas encore remises'),
+  "nb_commandes_expirees": zod.number(),
+  "nb_commandes_abandonnees": zod.number().describe('Paniers jamais réservés ou réservés mais non payés'),
+  "nb_commandes_supprimees": zod.number(),
+  "nb_articles_vendus": zod.number(),
+  "panier_moyen": zod.number(),
+  "panier_median": zod.number(),
+  "panier_min": zod.number(),
+  "panier_max": zod.number(),
+  "articles_par_commande": zod.number(),
+  "articles": zod.array(zod.object({
+  "article_id": zod.number(),
+  "nom": zod.string(),
+  "prix": zod.number(),
+  "stock_initial": zod.number(),
+  "vendu": zod.number(),
+  "reste": zod.number(),
+  "chiffre_affaires": zod.number()
+})),
+  "ventes_par_heure": zod.array(zod.object({
+  "heure": zod.string().describe('Début du créneau horaire, heure de Paris (AAAA-MM-JJTHH:00)'),
+  "nb_commandes": zod.number(),
+  "chiffre_affaires": zod.number()
+})),
+  "preparateurs": zod.array(zod.object({
+  "nom": zod.string(),
+  "nb_commandes": zod.number()
+}))
+})
+
+
+/**
  * @summary Get order counts by status
  */
 export const GetOrdersSummaryParams = zod.object({

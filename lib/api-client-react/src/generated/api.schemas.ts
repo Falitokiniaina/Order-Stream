@@ -278,6 +278,64 @@ export interface DashboardStats {
   top_articles: TopArticle[];
 }
 
+export type EventBilanEvenement = {
+  id: number;
+  nom: string;
+  slug_url: string;
+};
+
+export interface BilanArticle {
+  article_id: number;
+  nom: string;
+  prix: number;
+  stock_initial: number;
+  vendu: number;
+  reste: number;
+  chiffre_affaires: number;
+}
+
+export interface BilanHeure {
+  /** Début du créneau horaire, heure de Paris (AAAA-MM-JJTHH:00) */
+  heure: string;
+  nb_commandes: number;
+  chiffre_affaires: number;
+}
+
+export interface BilanPreparateur {
+  nom: string;
+  nb_commandes: number;
+}
+
+export interface EventBilan {
+  evenement: EventBilanEvenement;
+  genere_le: string;
+  premiere_commande: string | null;
+  derniere_commande: string | null;
+  ca_total: number;
+  ca_cb: number;
+  ca_especes: number;
+  ca_cheque: number;
+  /** Commandes encaissées (payée, livrée partiellement ou livrée) */
+  nb_commandes_payees: number;
+  nb_commandes_livrees: number;
+  nb_commandes_livrees_partiellement: number;
+  /** Commandes payées mais pas encore remises */
+  nb_commandes_non_livrees: number;
+  nb_commandes_expirees: number;
+  /** Paniers jamais réservés ou réservés mais non payés */
+  nb_commandes_abandonnees: number;
+  nb_commandes_supprimees: number;
+  nb_articles_vendus: number;
+  panier_moyen: number;
+  panier_median: number;
+  panier_min: number;
+  panier_max: number;
+  articles_par_commande: number;
+  articles: BilanArticle[];
+  ventes_par_heure: BilanHeure[];
+  preparateurs: BilanPreparateur[];
+}
+
 export interface OrdersSummary {
   en_attente: number;
   reservee: number;
