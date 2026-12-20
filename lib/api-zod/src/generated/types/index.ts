@@ -6,12 +6,16 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from './adminOrderUpdate';
 export * from './article';
 export * from './articleInput';
 export * from './articleUpdate';
 export * from './assignPreparateurInput';
 export * from './createSnapshotInput';
 export * from './dashboardStats';
+export * from './deletedOrder';
+export * from './deletedOrderItem';
+export * from './deleteOrderInput';
 export * from './deviceInfo';
 export * from './deviceInfoInput';
 export * from './event';

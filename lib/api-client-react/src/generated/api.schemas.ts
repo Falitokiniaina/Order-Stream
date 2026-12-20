@@ -171,6 +171,46 @@ export interface PartialDeliveryInput {
   item_ids: number[];
 }
 
+export interface AdminOrderUpdate {
+  nom_commande?: string;
+  items?: OrderItemInput[];
+  paye_cb?: number;
+  paye_especes?: number;
+  paye_cheque?: number;
+}
+
+export interface DeleteOrderInput {
+  observation: string;
+}
+
+export interface DeletedOrderItem {
+  article_id: number;
+  /** @nullable */
+  article_nom?: string | null;
+  quantite: number;
+  prix_unitaire: number;
+  statut_livraison: string;
+}
+
+export interface DeletedOrder {
+  id: number;
+  evenement_id: number;
+  commande_id: number;
+  nom_commande: string;
+  statut: string;
+  montant_total: number;
+  paye_cb: number;
+  paye_especes: number;
+  paye_cheque: number;
+  /** @nullable */
+  preparateur_nom?: string | null;
+  items: DeletedOrderItem[];
+  /** @nullable */
+  commande_created_at?: string | null;
+  observation: string;
+  supprimee_at: string;
+}
+
 export interface Settings {
   id: number;
   evenement_id: number;
