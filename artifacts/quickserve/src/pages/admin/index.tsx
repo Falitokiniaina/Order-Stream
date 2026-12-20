@@ -35,6 +35,7 @@ import { useToast } from "@/hooks/use-toast";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer, PieChart, Pie, Cell, LabelList } from "recharts";
 import { Settings, BarChart3, Package as PackageIcon, Plus, Save, Trash2, LogOut, CalendarPlus, List, Search, Camera, Info, RefreshCw, Monitor, Smartphone, Tablet, X, Archive, RotateCcw, AlertTriangle, ChevronUp, ChevronDown, Pencil, Check, Users, History, Minus } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
+import { EventBilanButton } from "@/components/event-bilan";
 
 export default function AdminPage() {
   usePageTitle("Admin · QuickServe");
@@ -218,16 +219,19 @@ export function DashboardTab({ eventId }: { eventId: number }) {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <h2 className="text-lg font-bold">Tableau de bord</h2>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => refetch()}
-          disabled={isFetching}
-          className="gap-2"
-        >
-          <RefreshCw size={15} className={isFetching ? "animate-spin" : ""} />
-          Rafraîchir
-        </Button>
+        <div className="flex items-center gap-2">
+          <EventBilanButton eventId={eventId} />
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => refetch()}
+            disabled={isFetching}
+            className="gap-2"
+          >
+            <RefreshCw size={15} className={isFetching ? "animate-spin" : ""} />
+            Rafraîchir
+          </Button>
+        </div>
       </div>
       <div className="grid md:grid-cols-2 gap-4">
         {/* CA Card */}

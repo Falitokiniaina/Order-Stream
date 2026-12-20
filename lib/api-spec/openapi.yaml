@@ -951,6 +951,25 @@ paths:
               schema:
                 $ref: "#/components/schemas/DashboardStats"
 
+  /events/{eventId}/bilan:
+    get:
+      operationId: getEventBilan
+      tags: [dashboard]
+      summary: Bilan complet d'un événement (export PDF de fin d'événement)
+      parameters:
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Bilan de l'événement
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EventBilan"
+
   /events/{eventId}/orders/summary:
     get:
       operationId: getOrdersSummary
@@ -1412,6 +1431,121 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/TopArticle"
+
+    EventBilan:
+      type: object
+      required: [evenement, genere_le, premiere_commande, derniere_commande, ca_total, ca_cb, ca_especes, ca_cheque, nb_commandes_payees, nb_commandes_livrees, nb_commandes_livrees_partiellement, nb_commandes_non_livrees, nb_commandes_expirees, nb_commandes_abandonnees, nb_commandes_supprimees, nb_articles_vendus, panier_moyen, panier_median, panier_min, panier_max, articles_par_commande, articles, ventes_par_heure, preparateurs]
+      properties:
+        evenement:
+          type: object
+          required: [id, nom, slug_url]
+          properties:
+            id:
+              type: integer
+            nom:
+              type: string
+            slug_url:
+              type: string
+        genere_le:
+          type: string
+          format: date-time
+        premiere_commande:
+          type: string
+          format: date-time
+          nullable: true
+        derniere_commande:
+          type: string
+          format: date-time
+          nullable: true
+        ca_total:
+          type: number
+        ca_cb:
+          type: number
+        ca_especes:
+          type: number
+        ca_cheque:
+          type: number
+        nb_commandes_payees:
+          type: integer
+          description: Commandes encaissées (payée, livrée partiellement ou livrée)
+        nb_commandes_livrees:
+          type: integer
+        nb_commandes_livrees_partiellement:
+          type: integer
+        nb_commandes_non_livrees:
+          type: integer
+          description: Commandes payées mais pas encore remises
+        nb_commandes_expirees:
+          type: integer
+        nb_commandes_abandonnees:
+          type: integer
+          description: Paniers jamais réservés ou réservés mais non payés
+        nb_commandes_supprimees:
+          type: integer
+        nb_articles_vendus:
+          type: integer
+        panier_moyen:
+          type: number
+        panier_median:
+          type: number
+        panier_min:
+          type: number
+        panier_max:
+          type: number
+        articles_par_commande:
+          type: number
+        articles:
+          type: array
+          items:
+            $ref: "#/components/schemas/BilanArticle"
+        ventes_par_heure:
+          type: array
+          items:
+            $ref: "#/components/schemas/BilanHeure"
+        preparateurs:
+          type: array
+          items:
+            $ref: "#/components/schemas/BilanPreparateur"
+
+    BilanArticle:
+      type: object
+      required: [article_id, nom, prix, stock_initial, vendu, reste, chiffre_affaires]
+      properties:
+        article_id:
+          type: integer
+        nom:
+          type: string
+        prix:
+          type: number
+        stock_initial:
+          type: integer
+        vendu:
+          type: integer
+        reste:
+          type: integer
+        chiffre_affaires:
+          type: number
+
+    BilanHeure:
+      type: object
+      required: [heure, nb_commandes, chiffre_affaires]
+      properties:
+        heure:
+          type: string
+          description: Début du créneau horaire, heure de Paris (AAAA-MM-JJTHH:00)
+        nb_commandes:
+          type: integer
+        chiffre_affaires:
+          type: number
+
+    BilanPreparateur:
+      type: object
+      required: [nom, nb_commandes]
+      properties:
+        nom:
+          type: string
+        nb_commandes:
+          type: integer
 
     OrdersSummary:
       type: object

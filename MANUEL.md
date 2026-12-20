@@ -217,13 +217,28 @@ L'admin local gère **un seul événement**. Il dispose des onglets :
 
 | Onglet | Fonctionnalités |
 |---|---|
-| **Tableau de bord** | CA total, CA par mode de paiement, top articles, graphiques |
+| **Tableau de bord** | CA total, CA par mode de paiement, top articles, graphiques, export du bilan PDF |
 | **Commandes** | Liste complète des commandes, filtres par statut, recherche par nom, modification et suppression d'une commande |
 | **Stock** | Ajouter/modifier/supprimer des articles, ajuster les stocks |
 | **Configuration** | Mots de passe (caisse, préparateur, admin local), délai de réservation, ouverture des ventes |
 | **Sauvegardes** | Créer, restaurer et supprimer des snapshots |
 
 > Le champ *Mot de passe Admin Global* (`/admin`) n'est **pas accessible** depuis cette page — il ne peut être modifié que depuis `/admin`.
+
+### Bilan PDF de fin d'événement
+
+Dans l'onglet **Tableau de bord**, le bouton **Bilan PDF** ouvre l'aperçu d'une page A4 à envoyer au responsable de l'événement et à garder comme référence pour l'édition suivante. Elle contient :
+
+- le nom de l'événement, la date et les heures de première et dernière vente ;
+- le chiffre d'affaires, le nombre de commandes livrées, le panier moyen et médian, le nombre d'articles vendus ;
+- les encaissements CB / espèces / chèques (montant et part), le plus petit et le plus gros panier ;
+- l'affluence heure par heure (heure de Paris), avec l'heure de pointe en évidence ;
+- le top 5 des articles et le bilan des commandes (livrées, non remises, expirées, non validées, supprimées, commandes par préparateur) ;
+- l'état du stock par article : prix, stock initial, vendu, reste, taux d'écoulement, CA ; les ruptures sont en rouge ;
+- des points clés calculés automatiquement (heure de pointe, ruptures, stocks trop élevés…) ;
+- une **note de l'organisateur** facultative, saisie dans la fenêtre avant l'export (gardée dans le navigateur).
+
+Les chiffres portent sur les commandes encaissées (payées, livrées ou partiellement livrées). **Télécharger le PDF** enregistre le fichier `bilan-<slug>-<date>.pdf`, prêt à joindre à un mail.
 
 ### Modifier une commande
 
